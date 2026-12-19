@@ -1,60 +1,101 @@
 
 document.addEventListener("DOMContentLoaded", () => {
 
-  const grid = document.querySelector(".companion-grid");
-  const categoryButtons = document.querySelectorAll(".category");
-  const createButton = document.getElementById("createBuddy");
+  const $ = (selector) => document.querySelector(selector);
 
-  const STORAGE_KEY = "heybuddy_buddies";
+  const homeView = $("#homeView");
+  const chatView = $("#chatView");
+  const bottomNav = $("#bottomNav");
+  const grid = $(".companion-grid");
+  const chatForm = $("#chatForm");
+  const messageInput = $("#messageInput");
+  const messageList = $("#messageList");
+  const suggestionArea = $("#suggestionArea");
 
-  // Modal styling
-  const modalStyle = document.createElement("style");
+  const BUDDY_KEY = "heybuddy_buddies";
+  const CHAT_KEY = "heybuddy_chats";
 
-  modalStyle.textContent = `
+  let activeBuddy = null;
+
+  const presets = {
+    Alex: {
+      id: "alex",
+      name: "Alex",
+      type: "Love",
+      description: "Your caring companion",
+      welcome: "A little space, just for you.",
+      intro: "Start a conversation. No pressure, just your vibe.",
+      symbol: "♡"
+    },
+
+    Jordan: {
+      id: "jordan",
+      name: "Jordan",
+      type: "Friend",
+      description: "Your fun best friend",
+      welcome: "Ready for some fun?",
+      intro: "Your partner in fun and chaos is here.",
+      symbol: "✦"
+    },
+
+    Mia: {
+      id: "mia",
+      name: "Mia",
+      type: "Support",
+      description: "Your understanding listener",
+      welcome: "You can talk about anything.",
+      intro: "Take your time. This is your space.",
+      symbol: "☁"
+    }
+  };
+
+  // EXTRA MODAL STYLING
+
+  const extraStyle = document.createElement("style");
+
+  extraStyle.textContent = `
     .hb-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(5, 3, 12, .82);
+      z-index: 9999;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 20px;
-      z-index: 9999;
+      background: rgba(5,3,12,.85);
       backdrop-filter: blur(8px);
     }
 
     .hb-modal {
       width: 100%;
       max-width: 390px;
+      padding: 25px;
+      position: relative;
       background: #211936;
       border: 1px solid rgba(199,169,255,.2);
       border-radius: 22px;
-      padding: 25px;
       color: #f4f0ff;
-      position: relative;
     }
 
     .hb-modal h2 {
-      margin-bottom: 10px;
-      font-size: 23px;
+      margin-bottom: 12px;
     }
 
     .hb-modal p {
       color: #aaa1bf;
       font-size: 14px;
       line-height: 1.5;
-      margin-bottom: 18px;
+      margin-bottom: 17px;
     }
 
     .hb-close {
       position: absolute;
       right: 17px;
-      top: 15px;
+      top: 12px;
       background: transparent;
       border: none;
       color: white;
-      font-size: 24px;
-      cursor: pointer;
+      font-size: 25px;
     }
 
     .hb-modal input,
@@ -66,7 +107,6 @@ document.addEventListener("DOMContentLoaded", () => {
       border: 1px solid rgba(199,169,255,.2);
       background: #100e1c;
       color: white;
-      outline: none;
     }
 
     .hb-primary {
@@ -77,49 +117,77 @@ document.addEventListener("DOMContentLoaded", () => {
       border: none;
       border-radius: 10px;
       font-weight: bold;
-      cursor: pointer;
-    }
-
-    .hb-avatar {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      height: 130px;
-      border-radius: 14px;
-      background: linear-gradient(145deg,#50345f,#30203e);
-      color: #f3d5ff;
-      margin-bottom: 14px;
-      gap: 8px;
-      font-size: 35px;
-    }
-
-    .hb-avatar small {
-      font-size: 9px;
-      letter-spacing: 2px;
     }
 
     .hb-error {
       color: #ffaaaa !important;
       font-size: 12px !important;
-      margin: -5px 0 10px !important;
+    }
+
+    .system-note {
+      align-self: center;
+      max-width: 90%;
+      padding: 10px 13px;
+      margin: 5px 0;
+      border-radius: 12px;
+      background: rgba(167,139,250,.09);
+      color: #bdb0d7;
+      font-size: 11px;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    .hb-custom-avatar {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 130px;
+      gap: 8px;
+      margin-bottom: 14px;
+      border-radius: 14px;
+      background: linear-gradient(145deg,#50345f,#30203e);
+      color: #f3d5ff;
+      font-size: 35px;
+    }
+
+    .hb-custom-avatar small {
+      font-size: 9px;
+      letter-spacing: 2px;
     }
   `;
 
-  document.head.appendChild(modalStyle);
+  document.head.appendChild(extraStyle);
 
-  // Read saved buddies
-  function getSavedBuddies() {
+  // LOCAL STORAGE
+
+  function readStorage(key, fallback) {
     try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      return JSON.parse(localStorage.getItem(key)) ?? fallback;
     } catch {
-      return [];
+      return fallback;
     }
   }
 
-  function saveBuddies(buddies) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(buddies));
+  function saveStorage(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch {
+      alert("Storage is full or unavailable. Please clear some browser data.");
+      return false;
+    }
   }
+
+  function getBuddies() {
+    return readStorage(BUDDY_KEY, []);
+  }
+
+  function getChats() {
+    return readStorage(CHAT_KEY, {});
+  }
+
+  // SAFE TEXT
 
   function escapeHTML(value) {
     return String(value).replace(/[&<>"']/g, char => ({
@@ -131,7 +199,12 @@ document.addEventListener("DOMContentLoaded", () => {
     })[char]);
   }
 
-  // Modal system
+  // MODAL
+
+  function closeModal() {
+    $(".hb-overlay")?.remove();
+  }
+
   function showModal(title, content) {
     closeModal();
 
@@ -148,7 +221,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.body.appendChild(overlay);
 
-    overlay.querySelector(".hb-close").onclick = closeModal;
+    $(".hb-close").onclick = closeModal;
 
     overlay.addEventListener("click", event => {
       if (event.target === overlay) closeModal();
@@ -157,54 +230,236 @@ document.addEventListener("DOMContentLoaded", () => {
     return overlay;
   }
 
-  function closeModal() {
-    document.querySelector(".hb-overlay")?.remove();
+  // FIND BUDDY
+
+  function findBuddy(name) {
+    if (presets[name]) return presets[name];
+
+    return getBuddies().find(
+      buddy => String(buddy.id) === String(name)
+    ) || null;
   }
 
-  // Meet companion
-  function openChat(name) {
-    showModal(
-      `Meet ${escapeHTML(name)} ♡`,
+  // OPEN CHAT
+
+  function openChat(buddy) {
+    activeBuddy = buddy;
+
+    homeView.hidden = true;
+    chatView.hidden = false;
+    bottomNav.hidden = true;
+
+    $("#chatBuddyName").textContent = buddy.name;
+    $("#chatBuddyStatus").textContent =
+      buddy.description || buddy.personality || "Your AI companion";
+
+    $("#chatAvatar").textContent = buddy.symbol || "✦";
+    $("#chatOrb").style.background =
+      buddy.type === "Friend"
+        ? "radial-gradient(circle at 35% 30%,#c5dcff,#557ec9 50%,#252044)"
+        : buddy.type === "Support"
+        ? "radial-gradient(circle at 35% 30%,#f0d2ff,#a46bc9 50%,#302044)"
+        : "";
+
+    $("#orbSymbol").textContent = buddy.symbol || "✦";
+    $("#chatWelcome").textContent =
+      buddy.welcome || `Hey, I'm ${buddy.name}.`;
+
+    $("#chatDescription").textContent =
+      buddy.intro || buddy.personality || "Let's get to know each other.";
+
+    renderMessages();
+
+    window.scrollTo(0, 0);
+    messageInput.focus();
+  }
+
+  // GO HOME
+
+  function goHome() {
+    activeBuddy = null;
+
+    chatView.hidden = true;
+    homeView.hidden = false;
+    bottomNav.hidden = false;
+
+    window.scrollTo(0, 0);
+  }
+
+  $("#backHome").addEventListener("click", goHome);
+  $("#homeLogo").addEventListener("click", event => {
+    event.preventDefault();
+    goHome();
+  });
+
+  $("#homeNav").addEventListener("click", event => {
+    event.preventDefault();
+    goHome();
+  });
+
+  $("#companionsNav").addEventListener("click", event => {
+    event.preventDefault();
+    goHome();
+    $("#companions").scrollIntoView({ behavior: "smooth" });
+  });
+
+  $("#profileNav").addEventListener("click", event => {
+    event.preventDefault();
+    showProfile();
+  });
+
+  $("#profileButton").addEventListener("click", showProfile);
+
+  // RENDER MESSAGES
+
+  function renderMessages() {
+    if (!activeBuddy) return;
+
+    const chats = getChats();
+    const messages = chats[activeBuddy.id] || [];
+
+    messageList.innerHTML = `
+      <div class="date-divider">
+        <span>YOUR CONVERSATION</span>
+      </div>
+    `;
+
+    messages.forEach(message => {
+      const bubble = document.createElement("div");
+
+      bubble.className = "message user";
+      bubble.textContent = message.text;
+
+      messageList.appendChild(bubble);
+    });
+
+    if (messages.length > 0) {
+      const note = document.createElement("div");
+
+      note.className = "system-note";
+      note.textContent =
+        "Your messages are saved on this device. Real AI replies will be available after AI integration.";
+
+      messageList.appendChild(note);
+    }
+
+    suggestionArea.hidden = messages.length > 0;
+  }
+
+  // SEND MESSAGE
+
+  function sendMessage(text) {
+    if (!activeBuddy) return;
+
+    const cleanText = text.trim();
+
+    if (!cleanText) return;
+
+    const chats = getChats();
+
+    if (!chats[activeBuddy.id]) {
+      chats[activeBuddy.id] = [];
+    }
+
+    chats[activeBuddy.id].push({
+      text: cleanText,
+      time: new Date().toISOString()
+    });
+
+    if (!saveStorage(CHAT_KEY, chats)) return;
+
+    messageInput.value = "";
+    renderMessages();
+
+    messageList.lastElementChild?.scrollIntoView({
+      behavior: "smooth",
+      block: "end"
+    });
+  }
+
+  chatForm.addEventListener("submit", event => {
+    event.preventDefault();
+    sendMessage(messageInput.value);
+  });
+
+  // SUGGESTED MESSAGES
+
+  document.querySelectorAll(".suggestion-chip").forEach(button => {
+    button.addEventListener("click", () => {
+      sendMessage(button.dataset.message);
+    });
+  });
+
+  // CHAT MENU
+
+  $("#chatMenu").addEventListener("click", () => {
+    if (!activeBuddy) return;
+
+    const overlay = showModal(
+      "Chat options",
       `
-        <p>Your Buddy is ready to meet you.</p>
-        <p>AI conversations are coming soon. Right now, this is a frontend preview.</p>
+        <p>Manage your conversation with ${escapeHTML(activeBuddy.name)}.</p>
+        <button class="hb-primary" id="clearChat">
+          Clear conversation
+        </button>
+      `
+    );
+
+    overlay.querySelector("#clearChat").onclick = () => {
+      const chats = getChats();
+      delete chats[activeBuddy.id];
+
+      if (saveStorage(CHAT_KEY, chats)) {
+        closeModal();
+        renderMessages();
+      }
+    };
+  });
+
+  // COMPOSER PLUS
+
+  $("#composerPlus").addEventListener("click", () => {
+    showModal(
+      "More about HeyBuddy",
+      `
+        <p>Your messages are currently stored locally in this browser.</p>
+        <p>AI replies, voice and cloud sync are planned for future integration.</p>
         <button class="hb-primary" onclick="this.closest('.hb-overlay').remove()">
           Got it
         </button>
       `
     );
-  }
+  });
 
-  // Category filtering
-  categoryButtons.forEach(button => {
+  // CATEGORY FILTER
+
+  document.querySelectorAll(".category").forEach(button => {
     button.addEventListener("click", () => {
 
-      categoryButtons.forEach(item =>
-        item.classList.remove("active")
-      );
+      document.querySelectorAll(".category").forEach(item => {
+        item.classList.remove("active");
+      });
 
       button.classList.add("active");
 
       const selected = button.dataset.category;
 
       document.querySelectorAll(".companion-card").forEach(card => {
-        const type = card.dataset.type;
-
         card.style.display =
-          selected === "All" || selected === type
+          selected === "All" || selected === card.dataset.type
             ? ""
             : "none";
       });
     });
   });
 
-  // Custom buddy creation
-  function openCreateBuddy() {
+  // CREATE CUSTOM BUDDY
 
+  function openCreateBuddy() {
     const overlay = showModal(
       "Create your Buddy ✨",
       `
-        <p>Give your AI companion a name and personality.</p>
+        <p>Give your companion a name and personality.</p>
 
         <form id="buddyForm">
 
@@ -225,7 +480,7 @@ document.addEventListener("DOMContentLoaded", () => {
           <input
             type="text"
             id="buddyPersonality"
-            placeholder="Personality (e.g. funny, caring)"
+            placeholder="Personality (funny, caring...)"
             maxlength="100"
             required
           >
@@ -255,56 +510,65 @@ document.addEventListener("DOMContentLoaded", () => {
           return;
         }
 
-        const buddies = getSavedBuddies();
+        const buddies = getBuddies();
 
         if (buddies.length >= 20) {
-          error.textContent = "You can create up to 20 Buddies.";
+          error.textContent = "Maximum 20 custom Buddies allowed.";
           return;
         }
 
-        buddies.push({
-          id: Date.now(),
+        const buddy = {
+          id: "custom-" + Date.now(),
           name,
           type,
-          personality
-        });
+          personality,
+          description: personality,
+          symbol: "✦"
+        };
 
-        saveBuddies(buddies);
-        renderCustomBuddies();
+        buddies.push(buddy);
+
+        if (!saveStorage(BUDDY_KEY, buddies)) return;
 
         closeModal();
+        renderCustomBuddies();
 
         showModal(
           "Your Buddy is ready! ✨",
           `
-            <p>${escapeHTML(name)} has been added to your Buddy list.</p>
-            <button class="hb-primary" onclick="this.closest('.hb-overlay').remove()">
-              Awesome
+            <p>${escapeHTML(name)} has joined your Buddy list.</p>
+            <button class="hb-primary" id="meetNewBuddy">
+              Meet your Buddy
             </button>
           `
         );
+
+        $("#meetNewBuddy").onclick = () => {
+          closeModal();
+          openChat(buddy);
+        };
       }
     );
   }
 
-  // Display saved buddies
+  $("#createBuddy").addEventListener("click", openCreateBuddy);
+
+  // RENDER CUSTOM BUDDIES
+
   function renderCustomBuddies() {
+    getBuddies().forEach(buddy => {
 
-    const buddies = getSavedBuddies();
-
-    buddies.forEach(buddy => {
-
-      if (document.getElementById(`buddy-${buddy.id}`)) return;
+      if (document.getElementById("buddy-" + buddy.id)) return;
 
       const card = document.createElement("article");
 
       card.className = "companion-card";
       card.dataset.type = buddy.type;
-      card.id = `buddy-${buddy.id}`;
+      card.id = "buddy-" + buddy.id;
 
       card.innerHTML = `
-        <div class="hb-avatar">
-          ✨
+        <div class="hb-custom-avatar">
+          ✦
           <small>YOUR CUSTOM BUDDY</small>
         </div>
 
@@ -319,37 +583,52 @@ document.addEventListener("DOMContentLoaded", () => {
         </button>
       `;
 
-      card.querySelector(".chat-btn").addEventListener(
-        "click",
-        () => openChat(buddy.name)
-      );
+      card.querySelector(".chat-btn").addEventListener("click", () => {
+        openChat(buddy);
+      });
 
       grid.appendChild(card);
     });
 
-    // Apply currently selected category
-    const activeCategory =
-      document.querySelector(".category.active")?.dataset.category || "All";
+    const selected =
+      $(".category.active")?.dataset.category || "All";
 
     document.querySelectorAll(".companion-card").forEach(card => {
       card.style.display =
-        activeCategory === "All" ||
-        activeCategory === card.dataset.type
+        selected === "All" || selected === card.dataset.type
           ? ""
           : "none";
     });
   }
 
-  // Main buttons
+  // PRESET BUDDY BUTTONS
+
   document.querySelectorAll(".chat-btn[data-buddy]").forEach(button => {
     button.addEventListener("click", () => {
-      openChat(button.dataset.buddy);
+      const buddy = findBuddy(button.dataset.buddy);
+      if (buddy) openChat(buddy);
     });
   });
 
-  createButton?.addEventListener("click", openCreateBuddy);
+  // PROFILE
 
-  // Load previously created buddies
+  function showProfile() {
+    showModal(
+      "Your HeyBuddy profile",
+      `
+        <div class="hb-custom-avatar">J</div>
+        <p>Welcome to your personal AI world.</p>
+        <p>Custom Buddies: ${getBuddies().length}</p>
+        <p>HeyBuddy is currently running in prototype mode.</p>
+        <button class="hb-primary" onclick="this.closest('.hb-overlay').remove()">
+          Close
+        </button>
+      `
+    );
+  }
+
+  // INITIALIZE
+
   renderCustomBuddies();
 
 });
