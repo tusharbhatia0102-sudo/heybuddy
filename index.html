@@ -1,16 +1,85 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HeyBuddy - Your AI. Your Vibe.</title>
+  <meta name="theme-color" content="#101713">
+  <meta name="description" content="Meet your AI companion. Your AI. Your vibe.">
+  <title>HeyBuddy — Your AI. Your Vibe.</title>
   <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
   <div class="app">
-    <h1>HeyBuddy</h1>
-    <p>Your AI. Your Vibe.</p>
-    <p>Developed by Jerry Production</p>
+
+    <header class="topbar">
+      <a href="#" class="brand">Hey<span>Buddy.</span></a>
+      <button class="profile-btn" aria-label="Profile">J</button>
+    </header>
+
+    <main>
+      <section class="welcome">
+        <p class="eyebrow">YOUR PERSONAL AI WORLD</p>
+        <h1>Hey, welcome <span>back.</span></h1>
+        <p>Someone's waiting to talk to you.</p>
+      </section>
+
+      <section class="featured" id="companions">
+        <div class="section-heading">
+          <h2>Find your Buddy</h2>
+          <span>Explore AI companions</span>
+        </div>
+
+        <div class="categories">
+          <button class="category active" data-category="All">All</button>
+          <button class="category" data-category="Friend">Friends</button>
+          <button class="category" data-category="Love">Love</button>
+          <button class="category" data-category="Support">Support</button>
+        </div>
+
+        <div class="companion-grid">
+
+          <article class="companion-card" data-type="Love">
+            <div class="avatar avatar-one">A</div>
+            <span class="online">● Available</span>
+            <h3>Alex</h3>
+            <p>Your caring companion</p>
+            <button class="chat-btn" data-buddy="Alex">Meet Alex →</button>
+          </article>
+
+          <article class="companion-card" data-type="Friend">
+            <div class="avatar avatar-two">J</div>
+            <span class="online">● Available</span>
+            <h3>Jordan</h3>
+            <p>Your fun best friend</p>
+            <button class="chat-btn" data-buddy="Jordan">Meet Jordan →</button>
+          </article>
+
+          <article class="companion-card" data-type="Support">
+            <div class="avatar avatar-three">M</div>
+            <span class="online">● Available</span>
+            <h3>Mia</h3>
+            <p>Your understanding listener</p>
+            <button class="chat-btn" data-buddy="Mia">Meet Mia →</button>
+          </article>
+
+        </div>
+      </section>
+
+      <section class="custom-section">
+        <h2>Your Buddy, your rules.</h2>
+        <p>Create a companion with your own personality, name and vibe.</p>
+        <button id="createBuddy">＋ Create your Buddy</button>
+      </section>
+    </main>
+
+    <footer class="bottom-nav">
+      <a href="#" class="nav-active">⌂ Home</a>
+      <a href="#companions">♡ Companions</a>
+      <a href="#profile">◉ Profile</a>
+    </footer>
+
   </div>
 
   <script src="script.js"></script>
