@@ -15,7 +15,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const BUDDY_KEY = "heybuddy_buddies";
   const CHAT_KEY = "heybuddy_chats";
 
+  // CLOUDFLARE WORKER CONNECTION
+  const AI_API_URL = "https://heybuddy-ai.tusharbhatia0102.workers.dev/chat";
+
   let activeBuddy = null;
+  let isSending = false;
 
   const presets = {
     Alex: {
@@ -49,7 +53,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
-  // EXTRA MODAL STYLING
+  // EXTRA MODAL AND CHAT STYLING
 
   const extraStyle = document.createElement("style");
 
@@ -135,6 +139,13 @@ document.addEventListener("DOMContentLoaded", () => {
       font-size: 11px;
       line-height: 1.5;
       text-align: center;
+    }
+
+    .message.assistant {
+      align-self: flex-start;
+      background: rgba(167,139,250,.14);
+      color: #f4f0ff;
+      border: 1px solid rgba(199,169,255,.12);
     }
 
     .hb-custom-avatar {
@@ -287,6 +298,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   $("#backHome").addEventListener("click", goHome);
+
   $("#homeLogo").addEventListener("click", event => {
     event.preventDefault();
     goHome();
@@ -327,41 +339,58 @@ document.addEventListener("DOMContentLoaded", () => {
     messages.forEach(message => {
       const bubble = document.createElement("div");
 
-      bubble.className = "message user";
+      const role = message.role === "model" ? "assistant" : "user";
+
+      bubble.className = `message ${role}`;
       bubble.textContent = message.text;
 
       messageList.appendChild(bubble);
     });
 
-    if (messages.length > 0) {
-      const note = document.createElement("div");
-
-      note.className = "system-note";
-      note.textContent =
-        "Your messages are saved on this device. Real AI replies will be available after AI integration.";
-
-      messageList.appendChild(note);
-    }
-
     suggestionArea.hidden = messages.length > 0;
   }
 
-  // SEND MESSAGE
+  // LOADING STATE
 
-  function sendMessage(text) {
-    if (!activeBuddy) return;
+  function setSending(value) {
+    isSending = value;
+
+    messageInput.disabled = value;
+
+    const submitButton = chatForm.querySelector('button[type="submit"]');
+
+    if (submitButton) {
+      submitButton.disabled = value;
+      submitButton.textContent = value ? "..." : "Send";
+    }
+  }
+
+  // SEND MESSAGE + GET AI REPLY
+
+  async function sendMessage(text) {
+    if (!activeBuddy || isSending) return;
 
     const cleanText = text.trim();
 
     if (!cleanText) return;
 
+    const buddy = activeBuddy;
+    const buddyId = buddy.id;
+
     const chats = getChats();
 
-    if (!chats[activeBuddy.id]) {
-      chats[activeBuddy.id] = [];
+    if (!chats[buddyId]) {
+      chats[buddyId] = [];
     }
 
-    chats[activeBuddy.id].push({
+    // Old messages without a role are treated as user messages.
+    const history = chats[buddyId].map(message => ({
+      role: message.role === "model" ? "model" : "user",
+      text: message.text
+    })).slice(-12);
+
+    chats[buddyId].push({
+      role: "user",
       text: cleanText,
       time: new Date().toISOString()
     });
@@ -375,6 +404,76 @@ document.addEventListener("DOMContentLoaded", () => {
       behavior: "smooth",
       block: "end"
     });
+
+    setSending(true);
+
+    try {
+      const response = await fetch(AI_API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          message: cleanText,
+          buddy: {
+            name: buddy.name,
+            type: buddy.type,
+            personality: buddy.personality || buddy.description
+          },
+          history
+        })
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "AI could not respond.");
+      }
+
+      if (!result.reply) {
+        throw new Error("AI returned an empty reply.");
+      }
+
+      const latestChats = getChats();
+
+      if (!latestChats[buddyId]) {
+        latestChats[buddyId] = [];
+      }
+
+      latestChats[buddyId].push({
+        role: "model",
+        text: result.reply,
+        time: new Date().toISOString()
+      });
+
+      saveStorage(CHAT_KEY, latestChats);
+
+      if (activeBuddy && activeBuddy.id === buddyId) {
+        renderMessages();
+
+        messageList.lastElementChild?.scrollIntoView({
+          behavior: "smooth",
+          block: "end"
+        });
+      }
+
+    } catch (error) {
+      console.error("HeyBuddy AI error:", error);
+
+      if (activeBuddy && activeBuddy.id === buddyId) {
+        const note = document.createElement("div");
+        note.className = "system-note";
+        note.textContent = error.message || "Something went wrong. Please try again.";
+        messageList.appendChild(note);
+      }
+
+    } finally {
+      setSending(false);
+
+      if (activeBuddy && activeBuddy.id === buddyId) {
+        messageInput.focus();
+      }
+    }
   }
 
   chatForm.addEventListener("submit", event => {
@@ -422,8 +521,8 @@ document.addEventListener("DOMContentLoaded", () => {
     showModal(
       "More about HeyBuddy",
       `
-        <p>Your messages are currently stored locally in this browser.</p>
-        <p>AI replies, voice and cloud sync are planned for future integration.</p>
+        <p>Your conversations are saved on this device.</p>
+        <p>AI replies are now connected through HeyBuddy AI.</p>
         <button class="hb-primary" onclick="this.closest('.hb-overlay').remove()">
           Got it
         </button>
@@ -619,7 +718,7 @@ document.addEventListener("DOMContentLoaded", () => {
         <div class="hb-custom-avatar">J</div>
         <p>Welcome to your personal AI world.</p>
         <p>Custom Buddies: ${getBuddies().length}</p>
-        <p>HeyBuddy is currently running in prototype mode.</p>
+        <p>HeyBuddy AI is connected.</p>
         <button class="hb-primary" onclick="this.closest('.hb-overlay').remove()">
           Close
         </button>
