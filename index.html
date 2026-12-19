@@ -5,98 +5,193 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#100e1c">
-  <meta name="description" content="Meet your AI companion. Your AI. Your vibe.">
+  <meta name="description" content="HeyBuddy — Your AI. Your vibe.">
   <title>HeyBuddy — Your AI. Your Vibe.</title>
   <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
-  <div class="app">
+<div class="app">
 
-    <header class="topbar">
-      <a href="#" class="brand">Hey<span>Buddy.</span></a>
-      <button class="profile-btn" aria-label="Profile">J</button>
-    </header>
+  <!-- HEADER -->
+  <header class="topbar">
+    <a href="#" class="brand" id="homeLogo">Hey<span>Buddy.</span></a>
+    <button class="profile-btn" id="profileButton">J</button>
+  </header>
 
-    <main>
+  <!-- HOME SCREEN -->
+  <main id="homeView">
 
-      <section class="welcome">
-        <p class="eyebrow">YOUR PERSONAL AI WORLD</p>
-        <h1>Hey, welcome <span>back.</span></h1>
-        <p>Someone's waiting to talk to you.</p>
-      </section>
+    <section class="welcome">
+      <p class="eyebrow">YOUR PERSONAL AI WORLD</p>
+      <h1>Hey, welcome <span>back.</span></h1>
+      <p>Your little world of conversations awaits.</p>
+    </section>
 
-      <section class="featured" id="companions">
+    <section class="featured" id="companions">
 
-        <div class="section-heading">
-          <h2>Find your Buddy</h2>
-          <span>Explore AI companions</span>
+      <div class="section-heading">
+        <h2>Find your Buddy</h2>
+        <span>Choose your vibe</span>
+      </div>
+
+      <div class="categories">
+        <button class="category active" data-category="All">All</button>
+        <button class="category" data-category="Friend">Friends</button>
+        <button class="category" data-category="Love">Love</button>
+        <button class="category" data-category="Support">Support</button>
+      </div>
+
+      <div class="companion-grid">
+
+        <!-- ALEX -->
+        <article class="companion-card" data-type="Love">
+          <div class="avatar avatar-one">
+            <span>♡</span>
+            <small>CARING COMPANION</small>
+          </div>
+          <span class="online">● Available</span>
+          <h3>Alex</h3>
+          <p>Always here to listen and care.</p>
+          <button class="chat-btn" data-buddy="Alex">Meet Alex →</button>
+        </article>
+
+        <!-- JORDAN -->
+        <article class="companion-card" data-type="Friend">
+          <div class="avatar avatar-two">
+            <span>✦</span>
+            <small>YOUR BEST FRIEND</small>
+          </div>
+          <span class="online">● Available</span>
+          <h3>Jordan</h3>
+          <p>Your partner in fun and chaos.</p>
+          <button class="chat-btn" data-buddy="Jordan">Meet Jordan →</button>
+        </article>
+
+        <!-- MIA -->
+        <article class="companion-card" data-type="Support">
+          <div class="avatar avatar-three">
+            <span>☁</span>
+            <small>YOUR LISTENER</small>
+          </div>
+          <span class="online">● Available</span>
+          <h3>Mia</h3>
+          <p>A safe space for your thoughts.</p>
+          <button class="chat-btn" data-buddy="Mia">Meet Mia →</button>
+        </article>
+
+      </div>
+    </section>
+
+    <section class="custom-section">
+      <h2>Your Buddy, your rules.</h2>
+      <p>Create a companion with your own personality, name and vibe.</p>
+      <button id="createBuddy">＋ Create your Buddy</button>
+    </section>
+
+  </main>
+
+  <!-- CHAT SCREEN -->
+  <main id="chatView" class="chat-view" hidden>
+
+    <section class="chat-header">
+
+      <button class="back-btn" id="backHome" aria-label="Go back">
+        ←
+      </button>
+
+      <div class="chat-avatar" id="chatAvatar">
+        ♡
+      </div>
+
+      <div class="chat-identity">
+        <h2 id="chatBuddyName">Alex</h2>
+        <p id="chatBuddyStatus">Your caring companion</p>
+        <span class="chat-online">● Available</span>
+      </div>
+
+      <button class="chat-menu" id="chatMenu" aria-label="Chat options">
+        ⋮
+      </button>
+
+    </section>
+
+    <section class="chat-content" id="chatContent">
+
+      <div class="chat-intro">
+        <div class="chat-orb" id="chatOrb">
+          <span id="orbSymbol">♡</span>
         </div>
 
-        <div class="categories">
-          <button class="category active" data-category="All">All</button>
-          <button class="category" data-category="Friend">Friends</button>
-          <button class="category" data-category="Love">Love</button>
-          <button class="category" data-category="Support">Support</button>
+        <p class="chat-intro-label">YOUR BUDDY IS HERE</p>
+        <h2 id="chatWelcome">A little space, just for you.</h2>
+        <p id="chatDescription">
+          Start a conversation. No pressure, just your vibe.
+        </p>
+      </div>
+
+      <div class="message-list" id="messageList">
+
+        <div class="date-divider">
+          <span>YOUR CONVERSATION</span>
         </div>
 
-        <div class="companion-grid">
+      </div>
 
-          <!-- ALEX -->
-          <article class="companion-card" data-type="Love">
-            <div class="avatar avatar-one">
-              <span>♡</span>
-              <small>CARING COMPANION</small>
-            </div>
-            <span class="online">● Available</span>
-            <h3>Alex</h3>
-            <p>Always here to listen and care.</p>
-            <button class="chat-btn" data-buddy="Alex">Meet Alex →</button>
-          </article>
+      <div class="suggestion-area" id="suggestionArea">
+        <p>START WITH A LITTLE SOMETHING</p>
 
-          <!-- JORDAN -->
-          <article class="companion-card" data-type="Friend">
-            <div class="avatar avatar-two">
-              <span>✦</span>
-              <small>YOUR BEST FRIEND</small>
-            </div>
-            <span class="online">● Available</span>
-            <h3>Jordan</h3>
-            <p>Your partner in fun and chaos.</p>
-            <button class="chat-btn" data-buddy="Jordan">Meet Jordan →</button>
-          </article>
+        <div class="suggestion-list">
+          <button class="suggestion-chip" data-message="Hey! How are you?">
+            Hey! 👋
+          </button>
 
-          <!-- MIA -->
-          <article class="companion-card" data-type="Support">
-            <div class="avatar avatar-three">
-              <span>☁</span>
-              <small>YOUR LISTENER</small>
-            </div>
-            <span class="online">● Available</span>
-            <h3>Mia</h3>
-            <p>A safe space for your thoughts.</p>
-            <button class="chat-btn" data-buddy="Mia">Meet Mia →</button>
-          </article>
+          <button class="suggestion-chip" data-message="I want to talk about my day.">
+            Let's talk 💬
+          </button>
 
+          <button class="suggestion-chip" data-message="Make me smile today.">
+            Make me smile ✨
+          </button>
         </div>
-      </section>
+      </div>
 
-      <section class="custom-section">
-        <h2>Your Buddy, your rules.</h2>
-        <p>Create a companion with your own personality, name and vibe.</p>
-        <button id="createBuddy">＋ Create your Buddy</button>
-      </section>
+    </section>
 
-    </main>
+    <form class="chat-composer" id="chatForm">
 
-    <footer class="bottom-nav">
-      <a href="#" class="nav-active">⌂ Home</a>
-      <a href="#companions">♡ Companions</a>
-      <a href="#profile">◉ Profile</a>
-    </footer>
+      <button type="button" class="composer-plus" id="composerPlus"
+        aria-label="More options">＋</button>
 
-  </div>
+      <input
+        type="text"
+        id="messageInput"
+        placeholder="Say something..."
+        autocomplete="off"
+        maxlength="2000"
+      >
 
-  <script src="script.js"></script>
+      <button type="submit" class="send-btn" aria-label="Send message">
+        ↑
+      </button>
+
+    </form>
+
+    <p class="chat-disclaimer">
+      HeyBuddy AI · A space for your conversations
+    </p>
+
+  </main>
+
+  <!-- BOTTOM NAVIGATION -->
+  <footer class="bottom-nav" id="bottomNav">
+    <a href="#" class="nav-active" id="homeNav">⌂ Home</a>
+    <a href="#companions" id="companionsNav">♡ Companions</a>
+    <a href="#profile" id="profileNav">◉ Profile</a>
+  </footer>
+
+</div>
+
+<script src="script.js"></script>
 </body>
 </html>
