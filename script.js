@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", () => {
 
   const $ = (selector) => document.querySelector(selector);
@@ -77,16 +76,19 @@ document.addEventListener("DOMContentLoaded", () => {
       overflow-y: auto;
       padding: 25px;
       position: relative;
-      background: #211936;
-      border: 1px solid rgba(199,169,255,.2);
+      background: #0d0a18;
+      border: 1px solid rgba(168,85,247,.45);
       border-radius: 22px;
-      color: #f4f0ff;
+      color: #f5f0ff;
+      box-shadow: 0 0 35px rgba(168,85,247,.14);
     }
 
-    .hb-modal h2 { margin-bottom: 12px; }
+    .hb-modal h2 {
+      margin-bottom: 12px;
+    }
 
     .hb-modal p {
-      color: #aaa1bf;
+      color: #aaa5bd;
       font-size: 14px;
       line-height: 1.5;
       margin-bottom: 17px;
@@ -98,7 +100,7 @@ document.addEventListener("DOMContentLoaded", () => {
       top: 12px;
       background: transparent;
       border: none;
-      color: white;
+      color: #00f5ff;
       font-size: 25px;
       cursor: pointer;
     }
@@ -110,11 +112,19 @@ document.addEventListener("DOMContentLoaded", () => {
       padding: 13px;
       margin-bottom: 13px;
       border-radius: 10px;
-      border: 1px solid rgba(199,169,255,.2);
-      background: #100e1c;
+      border: 1px solid rgba(0,245,255,.25);
+      background: #080610;
       color: white;
       font: inherit;
       box-sizing: border-box;
+      outline: none;
+    }
+
+    .hb-modal input:focus,
+    .hb-modal select:focus,
+    .hb-modal textarea:focus {
+      border-color: #00f5ff;
+      box-shadow: 0 0 12px rgba(0,245,255,.15);
     }
 
     .hb-modal textarea {
@@ -126,21 +136,27 @@ document.addEventListener("DOMContentLoaded", () => {
     .hb-primary {
       width: 100%;
       padding: 13px;
-      background: #a78bfa;
-      color: #171020;
+      background: linear-gradient(100deg,#a855f7,#00cfe8);
+      color: #080610;
       border: none;
       border-radius: 10px;
       font-weight: bold;
       cursor: pointer;
+      transition: .2s ease;
+    }
+
+    .hb-primary:hover {
+      box-shadow: 0 0 18px rgba(0,245,255,.35);
+      transform: translateY(-1px);
     }
 
     .hb-secondary {
       width: 100%;
       padding: 12px;
       margin-top: 9px;
-      background: rgba(167,139,250,.12);
-      color: #e8ddff;
-      border: 1px solid rgba(199,169,255,.2);
+      background: rgba(0,245,255,.07);
+      color: #00f5ff;
+      border: 1px solid rgba(0,245,255,.25);
       border-radius: 10px;
       cursor: pointer;
     }
@@ -149,15 +165,22 @@ document.addEventListener("DOMContentLoaded", () => {
       width: 100%;
       padding: 12px;
       margin-top: 9px;
-      background: rgba(255,90,110,.12);
-      color: #ff9da9;
-      border: 1px solid rgba(255,90,110,.2);
+      background: rgba(255,56,184,.09);
+      color: #ff65c7;
+      border: 1px solid rgba(255,56,184,.3);
       border-radius: 10px;
       cursor: pointer;
     }
 
+    .hb-primary:disabled,
+    .hb-secondary:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
     .hb-error {
-      color: #ffaaaa !important;
+      color: #ff65c7 !important;
       font-size: 12px !important;
     }
 
@@ -167,7 +190,7 @@ document.addEventListener("DOMContentLoaded", () => {
       padding: 10px 13px;
       margin: 5px 0;
       border-radius: 12px;
-      background: rgba(167,139,250,.09);
+      background: rgba(168,85,247,.09);
       color: #bdb0d7;
       font-size: 11px;
       line-height: 1.5;
@@ -176,9 +199,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
     .message.assistant {
       align-self: flex-start;
-      background: rgba(167,139,250,.14);
-      color: #f4f0ff;
-      border: 1px solid rgba(199,169,255,.12);
+      background: rgba(168,85,247,.13);
+      color: #f5f0ff;
+      border: 1px solid rgba(168,85,247,.28);
+      box-shadow: 0 0 14px rgba(168,85,247,.06);
+    }
+
+    .message.user {
+      background: linear-gradient(120deg,#7434c9,#4930a8);
+      color: white;
     }
 
     .hb-custom-avatar {
@@ -203,20 +232,20 @@ document.addEventListener("DOMContentLoaded", () => {
     .hb-memory-card {
       padding: 14px;
       margin: 12px 0;
-      background: rgba(167,139,250,.09);
-      border: 1px solid rgba(199,169,255,.13);
+      background: rgba(168,85,247,.08);
+      border: 1px solid rgba(168,85,247,.22);
       border-radius: 14px;
     }
 
     .hb-memory-card h3 {
       margin: 0 0 5px;
       font-size: 16px;
-      color: #f4f0ff;
+      color: #fff;
     }
 
     .hb-memory-card .hb-memory-preview {
       font-size: 12px;
-      color: #aaa1bf;
+      color: #aaa5bd;
       margin: 7px 0 12px;
       overflow-wrap: anywhere;
     }
@@ -225,8 +254,8 @@ document.addEventListener("DOMContentLoaded", () => {
       padding: 18px;
       text-align: center;
       border-radius: 14px;
-      background: rgba(167,139,250,.07);
-      color: #aaa1bf;
+      background: rgba(168,85,247,.07);
+      color: #aaa5bd;
       font-size: 13px;
       margin: 12px 0;
     }
@@ -240,27 +269,28 @@ document.addEventListener("DOMContentLoaded", () => {
       flex: 1;
       padding: 10px;
       border-radius: 9px;
-      border: 1px solid rgba(199,169,255,.18);
-      background: rgba(167,139,250,.13);
-      color: #eee4ff;
+      border: 1px solid rgba(0,245,255,.2);
+      background: rgba(0,245,255,.07);
+      color: #00f5ff;
       cursor: pointer;
     }
 
     .hb-memory-actions .delete-memory {
-      color: #ff9da9;
-      background: rgba(255,90,110,.1);
+      color: #ff65c7;
+      background: rgba(255,56,184,.1);
+      border-color: rgba(255,56,184,.25);
     }
 
     .hb-memory-label {
       display: block;
       font-size: 11px;
       letter-spacing: 1px;
-      color: #bba9dc;
+      color: #00f5ff;
       margin-bottom: 8px;
       text-transform: uppercase;
     }
 
-    /* NEW CHAT IMPROVEMENTS */
+    /* CHAT IMPROVEMENTS */
 
     .hb-message-wrap {
       display: flex;
@@ -306,7 +336,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     .hb-message-actions button:hover {
-      color: #ffffff;
+      color: #00f5ff;
     }
 
     .hb-typing {
@@ -316,7 +346,8 @@ document.addEventListener("DOMContentLoaded", () => {
       padding: 13px 16px;
       width: fit-content;
       border-radius: 15px;
-      background: rgba(167,139,250,.14);
+      background: rgba(0,245,255,.08);
+      border: 1px solid rgba(0,245,255,.2);
       margin: 5px 0;
     }
 
@@ -324,20 +355,31 @@ document.addEventListener("DOMContentLoaded", () => {
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: #c8b5ff;
+      background: #00f5ff;
       animation: hbTyping 1s infinite ease-in-out;
     }
 
-    .hb-typing span:nth-child(2) { animation-delay: .15s; }
-    .hb-typing span:nth-child(3) { animation-delay: .3s; }
+    .hb-typing span:nth-child(2) {
+      animation-delay: .15s;
+    }
+
+    .hb-typing span:nth-child(3) {
+      animation-delay: .3s;
+    }
 
     @keyframes hbTyping {
-      0%, 60%, 100% { transform: translateY(0); opacity: .4; }
-      30% { transform: translateY(-5px); opacity: 1; }
+      0%, 60%, 100% {
+        transform: translateY(0);
+        opacity: .4;
+      }
+      30% {
+        transform: translateY(-5px);
+        opacity: 1;
+      }
     }
 
     .hb-error-note {
-      color: #ffaaaa;
+      color: #ff65c7;
       font-size: 12px;
       text-align: center;
       padding: 10px;
@@ -387,14 +429,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function saveBuddyMemory(buddyId, memory) {
     if (typeof memory !== "string") return false;
+
     const memories = getMemories();
     memories[buddyId] = memory.slice(0, 3000);
+
     return saveStorage(MEMORY_KEY, memories);
   }
 
   function deleteBuddyMemory(buddyId) {
     const memories = getMemories();
     delete memories[buddyId];
+
     return saveStorage(MEMORY_KEY, memories);
   }
 
@@ -465,6 +510,7 @@ document.addEventListener("DOMContentLoaded", () => {
     bottomNav.hidden = true;
 
     $("#chatBuddyName").textContent = buddy.name;
+
     $("#chatBuddyStatus").textContent =
       buddy.description || buddy.personality || "Your AI companion";
 
@@ -478,7 +524,10 @@ document.addEventListener("DOMContentLoaded", () => {
         : "";
 
     $("#orbSymbol").textContent = buddy.symbol || "✦";
-    $("#chatWelcome").textContent = buddy.welcome || `Hey, I'm ${buddy.name}.`;
+
+    $("#chatWelcome").textContent =
+      buddy.welcome || `Hey, I'm ${buddy.name}.`;
+
     $("#chatDescription").textContent =
       buddy.intro || buddy.personality || "Let's get to know each other.";
 
@@ -555,10 +604,14 @@ document.addEventListener("DOMContentLoaded", () => {
       const isAssistant = message.role === "model";
 
       const wrapper = document.createElement("div");
-      wrapper.className = `hb-message-wrap ${isAssistant ? "assistant-wrap" : "user-wrap"}`;
+
+      wrapper.className =
+        `hb-message-wrap ${isAssistant ? "assistant-wrap" : "user-wrap"}`;
 
       const bubble = document.createElement("div");
-      bubble.className = `message ${isAssistant ? "assistant" : "user"}`;
+
+      bubble.className =
+        `message ${isAssistant ? "assistant" : "user"}`;
 
       const text = document.createElement("div");
       text.className = "hb-message-text";
@@ -570,6 +623,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const time = document.createElement("div");
       time.className = "hb-message-time";
       time.textContent = formatMessageTime(message.time);
+
       wrapper.appendChild(time);
 
       if (isAssistant) {
@@ -592,6 +646,7 @@ document.addEventListener("DOMContentLoaded", () => {
           regenerateButton.textContent = "↻ Regenerate";
 
           regenerateButton.addEventListener("click", regenerateReply);
+
           actions.appendChild(regenerateButton);
         }
 
@@ -603,8 +658,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (isSending) {
       const typing = document.createElement("div");
+
       typing.className = "hb-typing";
+      typing.setAttribute("role", "status");
+      typing.setAttribute("aria-label", `${activeBuddy.name} is typing`);
+
       typing.innerHTML = "<span></span><span></span><span></span>";
+
       messageList.appendChild(typing);
     }
 
@@ -612,10 +672,12 @@ document.addEventListener("DOMContentLoaded", () => {
       const error = document.createElement("div");
       error.className = "hb-error-note";
       error.textContent = lastError;
+
       messageList.appendChild(error);
     }
 
     suggestionArea.hidden = messages.length > 0;
+
     scrollToLatest();
   }
 
@@ -637,6 +699,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch {
       const textarea = document.createElement("textarea");
       textarea.value = text;
+
       document.body.appendChild(textarea);
       textarea.select();
 
@@ -651,7 +714,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     setTimeout(() => {
-      if (button.isConnected) button.textContent = "Copy";
+      if (button.isConnected) {
+        button.textContent = "Copy";
+      }
     }, 1500);
   }
 
@@ -661,12 +726,20 @@ document.addEventListener("DOMContentLoaded", () => {
     isSending = value;
     messageInput.disabled = value;
 
-    const submitButton = chatForm.querySelector('button[type="submit"]');
+    const submitButton =
+      chatForm.querySelector('button[type="submit"]');
 
     if (submitButton) {
       submitButton.disabled = value;
-      submitButton.textContent = value ? "..." : "Send";
+      submitButton.textContent = value ? "Sending..." : "Send";
+      submitButton.setAttribute("aria-busy", String(value));
     }
+
+    messageInput.placeholder = value
+      ? "Your Buddy is thinking..."
+      : "Type your message...";
+
+    messageInput.setAttribute("aria-disabled", String(value));
   }
 
   // API REQUEST
@@ -724,6 +797,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!activeBuddy || isSending) return;
 
     const cleanText = text.trim();
+
     if (!cleanText) return;
 
     const buddy = activeBuddy;
@@ -758,7 +832,9 @@ document.addEventListener("DOMContentLoaded", () => {
       await requestBuddyReply(buddy, buddyId, cleanText, history);
     } catch (error) {
       console.error("HeyBuddy AI error:", error);
-      lastError = error.message || "Something went wrong. Please try again.";
+
+      lastError =
+        error.message || "Something went wrong. Please try again.";
     } finally {
       setSending(false);
 
@@ -785,7 +861,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const lastMessage = messages[messages.length - 1];
     const userMessage = messages[messages.length - 2];
 
-    if (lastMessage.role !== "model" || userMessage.role !== "user") {
+    if (
+      lastMessage.role !== "model" ||
+      userMessage.role !== "user"
+    ) {
       return;
     }
 
@@ -802,14 +881,22 @@ document.addEventListener("DOMContentLoaded", () => {
     })).slice(-12);
 
     lastError = "";
+
     setSending(true);
     renderMessages();
 
     try {
-      await requestBuddyReply(buddy, buddyId, originalQuestion, history);
+      await requestBuddyReply(
+        buddy,
+        buddyId,
+        originalQuestion,
+        history
+      );
     } catch (error) {
       console.error("HeyBuddy regenerate error:", error);
-      lastError = error.message || "Could not regenerate reply.";
+
+      lastError =
+        error.message || "Could not regenerate reply.";
     } finally {
       setSending(false);
 
@@ -863,9 +950,12 @@ document.addEventListener("DOMContentLoaded", () => {
         </span>
 
         <div class="hb-memory-preview">
-          ${memory
-            ? escapeHTML(memory.slice(0, 130)) + (memory.length > 130 ? "..." : "")
-            : "This Buddy hasn't saved anything about you yet."}
+          ${
+            memory
+              ? escapeHTML(memory.slice(0, 130)) +
+                (memory.length > 130 ? "..." : "")
+              : "This Buddy hasn't saved anything about you yet."
+          }
         </div>
 
         <div class="hb-memory-actions">
@@ -888,6 +978,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       card.querySelector(".delete-memory").addEventListener("click", () => {
         if (!getBuddyMemory(buddy.id).trim()) return;
+
         openMemoryDeleteConfirmation(buddy);
       });
 
@@ -895,7 +986,9 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     if (buddies.length === 0) {
-      list.innerHTML = `<div class="hb-memory-empty">No Buddies available.</div>`;
+      list.innerHTML = `
+        <div class="hb-memory-empty">No Buddies available.</div>
+      `;
     }
 
     overlay.querySelector("#memoryDone").onclick = closeModal;
@@ -911,7 +1004,9 @@ document.addEventListener("DOMContentLoaded", () => {
       `
         <p>Write or edit what ${escapeHTML(buddy.name)} should remember about you.</p>
 
-        <label class="hb-memory-label" for="memoryEditor">Saved memory</label>
+        <label class="hb-memory-label" for="memoryEditor">
+          Saved memory
+        </label>
 
         <textarea
           id="memoryEditor"
@@ -931,7 +1026,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const counter = overlay.querySelector("#memoryCounter");
 
     editor.addEventListener("input", () => {
-      counter.textContent = `${editor.value.length}/3000 characters`;
+      counter.textContent =
+        `${editor.value.length}/3000 characters`;
     });
 
     overlay.querySelector("#saveMemory").addEventListener("click", () => {
@@ -940,13 +1036,16 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!saveBuddyMemory(buddy.id, updatedMemory)) {
         overlay.querySelector("#memoryError").textContent =
           "Could not save memory. Please try again.";
+
         return;
       }
 
       openMemoryManager();
     });
 
-    overlay.querySelector("#cancelMemory").onclick = openMemoryManager;
+    overlay.querySelector("#cancelMemory").onclick =
+      openMemoryManager;
+
     editor.focus();
   }
 
@@ -959,8 +1058,13 @@ document.addEventListener("DOMContentLoaded", () => {
         <p>This will permanently delete ${escapeHTML(buddy.name)}'s saved memory from this browser.</p>
         <p>Your actual chat conversation will remain untouched.</p>
 
-        <button class="hb-danger" id="confirmDeleteMemory">Yes, delete memory</button>
-        <button class="hb-secondary" id="cancelDeleteMemory">Cancel</button>
+        <button class="hb-danger" id="confirmDeleteMemory">
+          Yes, delete memory
+        </button>
+
+        <button class="hb-secondary" id="cancelDeleteMemory">
+          Cancel
+        </button>
       `
     );
 
@@ -970,7 +1074,8 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     };
 
-    overlay.querySelector("#cancelDeleteMemory").onclick = openMemoryManager;
+    overlay.querySelector("#cancelDeleteMemory").onclick =
+      openMemoryManager;
   }
 
   // CHAT MENU
@@ -987,7 +1092,9 @@ document.addEventListener("DOMContentLoaded", () => {
       `
         <p>Manage your conversation with ${escapeHTML(buddyName)}.</p>
 
-        <button class="hb-primary" id="clearChat">Clear conversation</button>
+        <button class="hb-primary" id="clearChat">
+          Clear conversation
+        </button>
 
         <button class="hb-secondary" id="manageChatMemory">
           Manage ${escapeHTML(buddyName)}'s memory 🧠
@@ -1025,8 +1132,13 @@ document.addEventListener("DOMContentLoaded", () => {
         <p>Your Buddies can remember useful details from previous conversations.</p>
         <p>Each Buddy has a separate memory. Clearing a conversation does not erase it.</p>
 
-        <button class="hb-primary" id="moreInfoDone">Got it</button>
-        <button class="hb-secondary" id="moreInfoMemory">Open Memory Manager 🧠</button>
+        <button class="hb-primary" id="moreInfoDone">
+          Got it
+        </button>
+
+        <button class="hb-secondary" id="moreInfoMemory">
+          Open Memory Manager 🧠
+        </button>
       `
     );
 
@@ -1048,7 +1160,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
       document.querySelectorAll(".companion-card").forEach(card => {
         card.style.display =
-          selected === "All" || selected === card.dataset.type ? "" : "none";
+          selected === "All" || selected === card.dataset.type
+            ? ""
+            : "none";
       });
     });
   });
@@ -1062,7 +1176,13 @@ document.addEventListener("DOMContentLoaded", () => {
         <p>Give your companion a name and personality.</p>
 
         <form id="buddyForm">
-          <input type="text" id="buddyName" placeholder="Buddy name" maxlength="24" required>
+          <input
+            type="text"
+            id="buddyName"
+            placeholder="Buddy name"
+            maxlength="24"
+            required
+          >
 
           <select id="buddyType">
             <option value="Friend">Best Friend</option>
@@ -1070,11 +1190,19 @@ document.addEventListener("DOMContentLoaded", () => {
             <option value="Support">Support Listener</option>
           </select>
 
-          <input type="text" id="buddyPersonality" placeholder="Personality (funny, caring...)" maxlength="100" required>
+          <input
+            type="text"
+            id="buddyPersonality"
+            placeholder="Personality (funny, caring...)"
+            maxlength="100"
+            required
+          >
 
           <p id="buddyError" class="hb-error"></p>
 
-          <button class="hb-primary" type="submit">Create my Buddy</button>
+          <button class="hb-primary" type="submit">
+            Create my Buddy
+          </button>
         </form>
       `
     );
@@ -1082,10 +1210,17 @@ document.addEventListener("DOMContentLoaded", () => {
     overlay.querySelector("#buddyForm").addEventListener("submit", event => {
       event.preventDefault();
 
-      const name = overlay.querySelector("#buddyName").value.trim();
-      const type = overlay.querySelector("#buddyType").value;
-      const personality = overlay.querySelector("#buddyPersonality").value.trim();
-      const error = overlay.querySelector("#buddyError");
+      const name =
+        overlay.querySelector("#buddyName").value.trim();
+
+      const type =
+        overlay.querySelector("#buddyType").value;
+
+      const personality =
+        overlay.querySelector("#buddyPersonality").value.trim();
+
+      const error =
+        overlay.querySelector("#buddyError");
 
       if (!name || !personality) {
         error.textContent = "Please fill in all details.";
@@ -1095,7 +1230,9 @@ document.addEventListener("DOMContentLoaded", () => {
       const buddies = getBuddies();
 
       if (buddies.length >= 20) {
-        error.textContent = "Maximum 20 custom Buddies allowed.";
+        error.textContent =
+          "Maximum 20 custom Buddies allowed.";
+
         return;
       }
 
@@ -1119,7 +1256,10 @@ document.addEventListener("DOMContentLoaded", () => {
         "Your Buddy is ready! ✨",
         `
           <p>${escapeHTML(name)} has joined your Buddy list.</p>
-          <button class="hb-primary" id="meetNewBuddy">Meet your Buddy</button>
+
+          <button class="hb-primary" id="meetNewBuddy">
+            Meet your Buddy
+          </button>
         `
       );
 
@@ -1166,11 +1306,14 @@ document.addEventListener("DOMContentLoaded", () => {
       grid.appendChild(card);
     });
 
-    const selected = $(".category.active")?.dataset.category || "All";
+    const selected =
+      $(".category.active")?.dataset.category || "All";
 
     document.querySelectorAll(".companion-card").forEach(card => {
       card.style.display =
-        selected === "All" || selected === card.dataset.type ? "" : "none";
+        selected === "All" || selected === card.dataset.type
+          ? ""
+          : "none";
     });
   }
 
@@ -1179,6 +1322,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll(".chat-btn[data-buddy]").forEach(button => {
     button.addEventListener("click", () => {
       const buddy = findBuddy(button.dataset.buddy);
+
       if (buddy) openChat(buddy);
     });
   });
@@ -1206,11 +1350,15 @@ document.addEventListener("DOMContentLoaded", () => {
           Manage Buddy Memories 🧠
         </button>
 
-        <button class="hb-secondary" id="closeProfile">Close</button>
+        <button class="hb-secondary" id="closeProfile">
+          Close
+        </button>
       `
     );
 
-    overlay.querySelector("#openMemoryManager").onclick = openMemoryManager;
+    overlay.querySelector("#openMemoryManager").onclick =
+      openMemoryManager;
+
     overlay.querySelector("#closeProfile").onclick = closeModal;
   }
 
