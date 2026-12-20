@@ -6,22 +6,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#100e1c">
   <meta name="description" content="HeyBuddy — Your AI. Your vibe.">
+
   <title>HeyBuddy — Your AI. Your Vibe.</title>
+
   <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="HeyBuddy">
 </head>
 
 <body>
 <div class="app">
 
-  <!-- HEADER -->
   <header class="topbar">
     <a href="#" class="brand" id="homeLogo">Hey<span>Buddy.</span></a>
     <button class="profile-btn" id="profileButton">J</button>
   </header>
 
-  <!-- HOME SCREEN -->
   <main id="homeView">
-
     <section class="welcome">
       <p class="eyebrow">YOUR PERSONAL AI WORLD</p>
       <h1>Hey, welcome <span>back.</span></h1>
@@ -29,7 +37,6 @@
     </section>
 
     <section class="featured" id="companions">
-
       <div class="section-heading">
         <h2>Find your Buddy</h2>
         <span>Choose your vibe</span>
@@ -43,8 +50,6 @@
       </div>
 
       <div class="companion-grid">
-
-        <!-- ALEX -->
         <article class="companion-card" data-type="Love">
           <div class="avatar avatar-one">
             <span>♡</span>
@@ -56,7 +61,6 @@
           <button class="chat-btn" data-buddy="Alex">Meet Alex →</button>
         </article>
 
-        <!-- JORDAN -->
         <article class="companion-card" data-type="Friend">
           <div class="avatar avatar-two">
             <span>✦</span>
@@ -68,7 +72,6 @@
           <button class="chat-btn" data-buddy="Jordan">Meet Jordan →</button>
         </article>
 
-        <!-- MIA -->
         <article class="companion-card" data-type="Support">
           <div class="avatar avatar-three">
             <span>☁</span>
@@ -79,7 +82,6 @@
           <p>A safe space for your thoughts.</p>
           <button class="chat-btn" data-buddy="Mia">Meet Mia →</button>
         </article>
-
       </div>
     </section>
 
@@ -88,21 +90,13 @@
       <p>Create a companion with your own personality, name and vibe.</p>
       <button id="createBuddy">＋ Create your Buddy</button>
     </section>
-
   </main>
 
-  <!-- CHAT SCREEN -->
   <main id="chatView" class="chat-view" hidden>
-
     <section class="chat-header">
+      <button class="back-btn" id="backHome" aria-label="Go back">←</button>
 
-      <button class="back-btn" id="backHome" aria-label="Go back">
-        ←
-      </button>
-
-      <div class="chat-avatar" id="chatAvatar">
-        ♡
-      </div>
+      <div class="chat-avatar" id="chatAvatar">♡</div>
 
       <div class="chat-identity">
         <h2 id="chatBuddyName">Alex</h2>
@@ -110,14 +104,10 @@
         <span class="chat-online">● Available</span>
       </div>
 
-      <button class="chat-menu" id="chatMenu" aria-label="Chat options">
-        ⋮
-      </button>
-
+      <button class="chat-menu" id="chatMenu" aria-label="Chat options">⋮</button>
     </section>
 
     <section class="chat-content" id="chatContent">
-
       <div class="chat-intro">
         <div class="chat-orb" id="chatOrb">
           <span id="orbSymbol">♡</span>
@@ -125,43 +115,28 @@
 
         <p class="chat-intro-label">YOUR BUDDY IS HERE</p>
         <h2 id="chatWelcome">A little space, just for you.</h2>
-        <p id="chatDescription">
-          Start a conversation. No pressure, just your vibe.
-        </p>
+        <p id="chatDescription">Start a conversation. No pressure, just your vibe.</p>
       </div>
 
       <div class="message-list" id="messageList">
-
         <div class="date-divider">
           <span>YOUR CONVERSATION</span>
         </div>
-
       </div>
 
       <div class="suggestion-area" id="suggestionArea">
         <p>START WITH A LITTLE SOMETHING</p>
 
         <div class="suggestion-list">
-          <button class="suggestion-chip" data-message="Hey! How are you?">
-            Hey! 👋
-          </button>
-
-          <button class="suggestion-chip" data-message="I want to talk about my day.">
-            Let's talk 💬
-          </button>
-
-          <button class="suggestion-chip" data-message="Make me smile today.">
-            Make me smile ✨
-          </button>
+          <button class="suggestion-chip" data-message="Hey! How are you?">Hey! 👋</button>
+          <button class="suggestion-chip" data-message="I want to talk about my day.">Let's talk 💬</button>
+          <button class="suggestion-chip" data-message="Make me smile today.">Make me smile ✨</button>
         </div>
       </div>
-
     </section>
 
     <form class="chat-composer" id="chatForm">
-
-      <button type="button" class="composer-plus" id="composerPlus"
-        aria-label="More options">＋</button>
+      <button type="button" class="composer-plus" id="composerPlus" aria-label="More options">＋</button>
 
       <input
         type="text"
@@ -171,19 +146,12 @@
         maxlength="2000"
       >
 
-      <button type="submit" class="send-btn" aria-label="Send message">
-        ↑
-      </button>
-
+      <button type="submit" class="send-btn" aria-label="Send message">↑</button>
     </form>
 
-    <p class="chat-disclaimer">
-      HeyBuddy AI · A space for your conversations
-    </p>
-
+    <p class="chat-disclaimer">HeyBuddy AI · A space for your conversations</p>
   </main>
 
-  <!-- BOTTOM NAVIGATION -->
   <footer class="bottom-nav" id="bottomNav">
     <a href="#" class="nav-active" id="homeNav">⌂ Home</a>
     <a href="#companions" id="companionsNav">♡ Companions</a>
@@ -193,5 +161,15 @@
 </div>
 
 <script src="script.js"></script>
+
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./service-worker.js")
+        .catch(error => console.error("Service worker registration failed:", error));
+    });
+  }
+</script>
+
 </body>
 </html>
