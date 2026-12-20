@@ -16,7 +16,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const CHAT_KEY = "heybuddy_chats";
   const MEMORY_KEY = "heybuddy_memories";
 
-  const AI_API_URL = "https://heybuddy-ai.tusharbhatia0102.workers.dev/chat";
+  const AI_API_URL =
+    "https://heybuddy-ai.tusharbhatia0102.workers.dev/chat";
 
   let activeBuddy = null;
   let isSending = false;
@@ -68,11 +69,14 @@ document.addEventListener("DOMContentLoaded", () => {
       padding: 20px;
       background: rgba(5,3,12,.85);
       backdrop-filter: blur(8px);
+      overflow-y: auto;
     }
 
     .hb-modal {
       width: 100%;
-      max-width: 390px;
+      max-width: 420px;
+      max-height: 90vh;
+      overflow-y: auto;
       padding: 25px;
       position: relative;
       background: #211936;
@@ -100,10 +104,12 @@ document.addEventListener("DOMContentLoaded", () => {
       border: none;
       color: white;
       font-size: 25px;
+      cursor: pointer;
     }
 
     .hb-modal input,
-    .hb-modal select {
+    .hb-modal select,
+    .hb-modal textarea {
       width: 100%;
       padding: 13px;
       margin-bottom: 13px;
@@ -111,6 +117,14 @@ document.addEventListener("DOMContentLoaded", () => {
       border: 1px solid rgba(199,169,255,.2);
       background: #100e1c;
       color: white;
+      font: inherit;
+      box-sizing: border-box;
+    }
+
+    .hb-modal textarea {
+      min-height: 150px;
+      resize: vertical;
+      line-height: 1.6;
     }
 
     .hb-primary {
@@ -121,6 +135,29 @@ document.addEventListener("DOMContentLoaded", () => {
       border: none;
       border-radius: 10px;
       font-weight: bold;
+      cursor: pointer;
+    }
+
+    .hb-secondary {
+      width: 100%;
+      padding: 12px;
+      margin-top: 9px;
+      background: rgba(167,139,250,.12);
+      color: #e8ddff;
+      border: 1px solid rgba(199,169,255,.2);
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .hb-danger {
+      width: 100%;
+      padding: 12px;
+      margin-top: 9px;
+      background: rgba(255,90,110,.12);
+      color: #ff9da9;
+      border: 1px solid rgba(255,90,110,.2);
+      border-radius: 10px;
+      cursor: pointer;
     }
 
     .hb-error {
@@ -165,6 +202,66 @@ document.addEventListener("DOMContentLoaded", () => {
     .hb-custom-avatar small {
       font-size: 9px;
       letter-spacing: 2px;
+    }
+
+    .hb-memory-card {
+      padding: 14px;
+      margin: 12px 0;
+      background: rgba(167,139,250,.09);
+      border: 1px solid rgba(199,169,255,.13);
+      border-radius: 14px;
+    }
+
+    .hb-memory-card h3 {
+      margin: 0 0 5px;
+      font-size: 16px;
+      color: #f4f0ff;
+    }
+
+    .hb-memory-card .hb-memory-preview {
+      font-size: 12px;
+      color: #aaa1bf;
+      margin: 7px 0 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .hb-memory-empty {
+      padding: 18px;
+      text-align: center;
+      border-radius: 14px;
+      background: rgba(167,139,250,.07);
+      color: #aaa1bf;
+      font-size: 13px;
+      margin: 12px 0;
+    }
+
+    .hb-memory-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .hb-memory-actions button {
+      flex: 1;
+      padding: 10px;
+      border-radius: 9px;
+      border: 1px solid rgba(199,169,255,.18);
+      background: rgba(167,139,250,.13);
+      color: #eee4ff;
+      cursor: pointer;
+    }
+
+    .hb-memory-actions .delete-memory {
+      color: #ff9da9;
+      background: rgba(255,90,110,.1);
+    }
+
+    .hb-memory-label {
+      display: block;
+      font-size: 11px;
+      letter-spacing: 1px;
+      color: #bba9dc;
+      margin-bottom: 8px;
+      text-transform: uppercase;
     }
   `;
 
@@ -218,6 +315,20 @@ document.addEventListener("DOMContentLoaded", () => {
     return saveStorage(MEMORY_KEY, memories);
   }
 
+  function deleteBuddyMemory(buddyId) {
+    const memories = getMemories();
+    delete memories[buddyId];
+
+    return saveStorage(MEMORY_KEY, memories);
+  }
+
+  function getAllBuddies() {
+    return [
+      ...Object.values(presets),
+      ...getBuddies()
+    ];
+  }
+
   // SAFE TEXT
 
   function escapeHTML(value) {
@@ -245,14 +356,14 @@ document.addEventListener("DOMContentLoaded", () => {
     overlay.innerHTML = `
       <div class="hb-modal">
         <button class="hb-close" aria-label="Close">×</button>
-        <h2>${title}</h2>
+        <h2>${escapeHTML(title)}</h2>
         ${content}
       </div>
     `;
 
     document.body.appendChild(overlay);
 
-    $(".hb-close").onclick = closeModal;
+    overlay.querySelector(".hb-close").onclick = closeModal;
 
     overlay.addEventListener("click", event => {
       if (event.target === overlay) closeModal();
@@ -446,7 +557,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
           history,
 
-          // Send this Buddy's saved memory
           memory: getBuddyMemory(buddyId)
         })
       });
@@ -462,11 +572,13 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       // SAVE UPDATED LONG-TERM MEMORY
+
       if (typeof result.memory === "string") {
         saveBuddyMemory(buddyId, result.memory);
       }
 
       // SAVE AI REPLY
+
       const latestChats = getChats();
 
       if (!latestChats[buddyId]) {
@@ -524,6 +636,180 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  // MEMORY MANAGER
+
+  function openMemoryManager() {
+    const buddies = getAllBuddies();
+
+    const memories = getMemories();
+
+    const overlay = showModal(
+      "Buddy Memory Manager 🧠",
+      `
+        <p>Manage what each Buddy remembers about you.</p>
+
+        <div id="memoryList"></div>
+
+        <button class="hb-secondary" id="memoryDone">
+          Close
+        </button>
+      `
+    );
+
+    const list = overlay.querySelector("#memoryList");
+
+    buddies.forEach(buddy => {
+      const memory = String(memories[buddy.id] || "").trim();
+
+      const card = document.createElement("div");
+      card.className = "hb-memory-card";
+
+      card.innerHTML = `
+        <h3>${escapeHTML(buddy.symbol || "✦")} ${escapeHTML(buddy.name)}</h3>
+
+        <span class="hb-memory-label">
+          ${memory ? "Memory saved" : "No saved memory yet"}
+        </span>
+
+        <div class="hb-memory-preview">
+          ${memory
+            ? escapeHTML(memory.slice(0, 130)) + (memory.length > 130 ? "..." : "")
+            : "This Buddy hasn't saved anything about you yet."}
+        </div>
+
+        <div class="hb-memory-actions">
+          <button class="edit-memory" type="button">
+            ${memory ? "Edit" : "Add memory"}
+          </button>
+
+          <button
+            class="delete-memory"
+            type="button"
+            ${memory ? "" : "disabled"}
+            style="${memory ? "" : "opacity:.4;cursor:not-allowed;"}"
+          >
+            Delete
+          </button>
+        </div>
+      `;
+
+      card.querySelector(".edit-memory").addEventListener("click", () => {
+        openMemoryEditor(buddy);
+      });
+
+      card.querySelector(".delete-memory").addEventListener("click", () => {
+        if (!getBuddyMemory(buddy.id).trim()) return;
+
+        openMemoryDeleteConfirmation(buddy);
+      });
+
+      list.appendChild(card);
+    });
+
+    if (buddies.length === 0) {
+      list.innerHTML = `
+        <div class="hb-memory-empty">
+          No Buddies available.
+        </div>
+      `;
+    }
+
+    overlay.querySelector("#memoryDone").onclick = closeModal;
+  }
+
+  // EDIT MEMORY
+
+  function openMemoryEditor(buddy) {
+    const currentMemory = getBuddyMemory(buddy.id);
+
+    const overlay = showModal(
+      `Edit ${buddy.name}'s Memory`,
+      `
+        <p>Write or edit what ${escapeHTML(buddy.name)} should remember about you.</p>
+
+        <label class="hb-memory-label" for="memoryEditor">
+          Saved memory
+        </label>
+
+        <textarea
+          id="memoryEditor"
+          maxlength="3000"
+          placeholder="Example: My favourite colour is blue. I love horror movies."
+        >${escapeHTML(currentMemory)}</textarea>
+
+        <p id="memoryCounter">
+          ${currentMemory.length}/3000 characters
+        </p>
+
+        <p id="memoryError" class="hb-error"></p>
+
+        <button class="hb-primary" id="saveMemory">
+          Save memory
+        </button>
+
+        <button class="hb-secondary" id="cancelMemory">
+          Cancel
+        </button>
+      `
+    );
+
+    const editor = overlay.querySelector("#memoryEditor");
+    const counter = overlay.querySelector("#memoryCounter");
+
+    editor.addEventListener("input", () => {
+      counter.textContent = `${editor.value.length}/3000 characters`;
+    });
+
+    overlay.querySelector("#saveMemory").addEventListener("click", () => {
+      const updatedMemory = editor.value.trim();
+
+      if (!saveBuddyMemory(buddy.id, updatedMemory)) {
+        overlay.querySelector("#memoryError").textContent =
+          "Could not save memory. Please try again.";
+        return;
+      }
+
+      openMemoryManager();
+    });
+
+    overlay.querySelector("#cancelMemory").onclick = openMemoryManager;
+
+    editor.focus();
+  }
+
+  // DELETE MEMORY CONFIRMATION
+
+  function openMemoryDeleteConfirmation(buddy) {
+    const overlay = showModal(
+      "Delete saved memory?",
+      `
+        <p>
+          This will permanently delete ${escapeHTML(buddy.name)}'s saved memory
+          from this browser.
+        </p>
+
+        <p>Your actual chat conversation will remain untouched.</p>
+
+        <button class="hb-danger" id="confirmDeleteMemory">
+          Yes, delete memory
+        </button>
+
+        <button class="hb-secondary" id="cancelDeleteMemory">
+          Cancel
+        </button>
+      `
+    );
+
+    overlay.querySelector("#confirmDeleteMemory").onclick = () => {
+      if (deleteBuddyMemory(buddy.id)) {
+        openMemoryManager();
+      }
+    };
+
+    overlay.querySelector("#cancelDeleteMemory").onclick =
+      openMemoryManager;
+  }
+
   // CHAT MENU
 
   $("#chatMenu").addEventListener("click", () => {
@@ -531,6 +817,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const buddyId = activeBuddy.id;
     const buddyName = activeBuddy.name;
+    const buddy = activeBuddy;
 
     const overlay = showModal(
       "Chat options",
@@ -541,8 +828,12 @@ document.addEventListener("DOMContentLoaded", () => {
           Clear conversation
         </button>
 
+        <button class="hb-secondary" id="manageChatMemory">
+          Manage ${escapeHTML(buddyName)}'s memory 🧠
+        </button>
+
         <p style="margin-top:14px;">
-          Your Buddy's long-term memory will remain safe.
+          Clearing a conversation does not erase saved memory.
         </p>
       `
     );
@@ -556,22 +847,34 @@ document.addEventListener("DOMContentLoaded", () => {
         renderMessages();
       }
     };
+
+    overlay.querySelector("#manageChatMemory").onclick = () => {
+      openMemoryEditor(buddy);
+    };
   });
 
   // COMPOSER PLUS
 
   $("#composerPlus").addEventListener("click", () => {
-    showModal(
+    const overlay = showModal(
       "More about HeyBuddy",
       `
-        <p>Your conversations are saved on this device.</p>
+        <p>Your conversations and memories are saved on this device.</p>
         <p>Your Buddies can remember useful details from previous conversations.</p>
         <p>Each Buddy has a separate memory. Clearing a conversation does not erase it.</p>
-        <button class="hb-primary" onclick="this.closest('.hb-overlay').remove()">
+
+        <button class="hb-primary" id="moreInfoDone">
           Got it
+        </button>
+
+        <button class="hb-secondary" id="moreInfoMemory">
+          Open Memory Manager 🧠
         </button>
       `
     );
+
+    overlay.querySelector("#moreInfoDone").onclick = closeModal;
+    overlay.querySelector("#moreInfoMemory").onclick = openMemoryManager;
   });
 
   // CATEGORY FILTER
@@ -678,7 +981,7 @@ document.addEventListener("DOMContentLoaded", () => {
         closeModal();
         renderCustomBuddies();
 
-        showModal(
+        const readyOverlay = showModal(
           "Your Buddy is ready! ✨",
           `
             <p>${escapeHTML(name)} has joined your Buddy list.</p>
@@ -688,7 +991,7 @@ document.addEventListener("DOMContentLoaded", () => {
           `
         );
 
-        $("#meetNewBuddy").onclick = () => {
+        readyOverlay.querySelector("#meetNewBuddy").onclick = () => {
           closeModal();
           openChat(buddy);
         };
@@ -764,7 +1067,7 @@ document.addEventListener("DOMContentLoaded", () => {
       memory => typeof memory === "string" && memory.trim()
     ).length;
 
-    showModal(
+    const overlay = showModal(
       "Your HeyBuddy profile",
       `
         <div class="hb-custom-avatar">J</div>
@@ -777,11 +1080,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
         <p>HeyBuddy AI is connected.</p>
 
-        <button class="hb-primary" onclick="this.closest('.hb-overlay').remove()">
+        <button class="hb-primary" id="openMemoryManager">
+          Manage Buddy Memories 🧠
+        </button>
+
+        <button class="hb-secondary" id="closeProfile">
           Close
         </button>
       `
     );
+
+    overlay.querySelector("#openMemoryManager").onclick =
+      openMemoryManager;
+
+    overlay.querySelector("#closeProfile").onclick = closeModal;
   }
 
   // INITIALIZE
