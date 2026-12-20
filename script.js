@@ -15,6 +15,17 @@ document.addEventListener("DOMContentLoaded", () => {
   const BUDDY_KEY = "heybuddy_buddies";
   const CHAT_KEY = "heybuddy_chats";
   const MEMORY_KEY = "heybuddy_memories";
+  const MOOD_KEY = "heybuddy_moods";
+
+  const VALID_MOODS = [
+    "neutral",
+    "happy",
+    "romantic",
+    "jealous",
+    "annoyed",
+    "sad",
+    "shy"
+  ];
 
   const AI_API_URL = "https://heybuddy-ai.tusharbhatia0102.workers.dev/chat";
 
@@ -498,6 +509,28 @@ document.addEventListener("DOMContentLoaded", () => {
     return saveStorage(MEMORY_KEY, memories);
   }
 
+  // MOOD ENGINE
+
+  function getMoods() {
+    return readStorage(MOOD_KEY, {});
+  }
+
+  function getBuddyMood(buddyId) {
+    const moods = getMoods();
+    const mood = moods[buddyId];
+
+    return VALID_MOODS.includes(mood) ? mood : "neutral";
+  }
+
+  function saveBuddyMood(buddyId, mood) {
+    if (!VALID_MOODS.includes(mood)) return false;
+
+    const moods = getMoods();
+    moods[buddyId] = mood;
+
+    return saveStorage(MOOD_KEY, moods);
+  }
+
   function getAllBuddies() {
     return [...Object.values(presets), ...getBuddies()];
   }
@@ -821,7 +854,7 @@ document.addEventListener("DOMContentLoaded", () => {
     messageInput.setAttribute("aria-disabled", String(value));
   }
 
-  // API REQUEST
+  // API REQUEST + MEMORY + MOOD
 
   async function requestBuddyReply(buddy, buddyId, message, history) {
     const response = await fetch(AI_API_URL, {
@@ -837,7 +870,8 @@ document.addEventListener("DOMContentLoaded", () => {
           personality: buddy.personality || buddy.description
         },
         history,
-        memory: getBuddyMemory(buddyId)
+        memory: getBuddyMemory(buddyId),
+        mood: getBuddyMood(buddyId)
       })
     });
 
@@ -869,6 +903,12 @@ document.addEventListener("DOMContentLoaded", () => {
       saveBuddyMemory(buddyId, result.memory);
     }
 
+    // Save AI's updated mood separately for this Buddy.
+
+    if (VALID_MOODS.includes(result.mood)) {
+      saveBuddyMood(buddyId, result.mood);
+    }
+
     const latestChats = getChats();
 
     if (!latestChats[buddyId]) {
@@ -884,7 +924,7 @@ document.addEventListener("DOMContentLoaded", () => {
     saveStorage(CHAT_KEY, latestChats);
   }
 
-  // SEND MESSAGE + AI + MEMORY
+  // SEND MESSAGE + AI + MEMORY + MOOD
 
   async function sendMessage(text) {
     if (!activeBuddy || isSending) return;
