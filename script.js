@@ -1,3 +1,4 @@
+
 document.addEventListener("DOMContentLoaded", () => {
 
   const $ = (selector) => document.querySelector(selector);
@@ -64,8 +65,8 @@ document.addEventListener("DOMContentLoaded", () => {
       align-items: center;
       justify-content: center;
       padding: 20px;
-      background: rgba(5,3,12,.85);
-      backdrop-filter: blur(8px);
+      background: rgba(5,3,12,.88);
+      backdrop-filter: blur(10px);
       overflow-y: auto;
     }
 
@@ -197,18 +198,140 @@ document.addEventListener("DOMContentLoaded", () => {
       text-align: center;
     }
 
+    /* CHAT LAYOUT */
+
+    #messageList {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .hb-message-wrap {
+      display: flex;
+      flex-direction: column;
+      width: fit-content;
+      max-width: min(78%, 720px);
+      gap: 3px;
+      margin: 0 0 5px;
+      min-width: 0;
+    }
+
+    .hb-message-wrap.user-wrap {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+
+    .hb-message-wrap.assistant-wrap {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .message {
+      box-sizing: border-box;
+      max-width: 100%;
+      width: fit-content;
+      padding: 12px 15px;
+      border-radius: 15px;
+      line-height: 1.55;
+      font-size: 14px;
+    }
+
     .message.assistant {
       align-self: flex-start;
       background: rgba(168,85,247,.13);
       color: #f5f0ff;
       border: 1px solid rgba(168,85,247,.28);
       box-shadow: 0 0 14px rgba(168,85,247,.06);
+      border-bottom-left-radius: 5px;
     }
 
     .message.user {
       background: linear-gradient(120deg,#7434c9,#4930a8);
       color: white;
+      border: 1px solid rgba(190,130,255,.25);
+      border-bottom-right-radius: 5px;
+      box-shadow: 0 0 14px rgba(168,85,247,.12);
     }
+
+    .hb-message-text {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: normal;
+    }
+
+    .hb-message-time {
+      font-size: 10px;
+      opacity: .55;
+      padding: 1px 4px;
+    }
+
+    .hb-message-actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 1px;
+    }
+
+    .hb-message-actions button {
+      border: none;
+      background: transparent;
+      color: #bba9dc;
+      font-size: 11px;
+      cursor: pointer;
+      padding: 3px;
+      transition: color .2s ease;
+    }
+
+    .hb-message-actions button:hover {
+      color: #00f5ff;
+    }
+
+    .hb-typing {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 13px 16px;
+      width: fit-content;
+      border-radius: 15px;
+      background: rgba(168,85,247,.10);
+      border: 1px solid rgba(168,85,247,.25);
+      margin: 4px 0 8px;
+    }
+
+    .hb-typing span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #00f5ff;
+      animation: hbTyping 1s infinite ease-in-out;
+    }
+
+    .hb-typing span:nth-child(2) {
+      animation-delay: .15s;
+    }
+
+    .hb-typing span:nth-child(3) {
+      animation-delay: .3s;
+    }
+
+    @keyframes hbTyping {
+      0%, 60%, 100% {
+        transform: translateY(0);
+        opacity: .4;
+      }
+      30% {
+        transform: translateY(-5px);
+        opacity: 1;
+      }
+    }
+
+    .hb-error-note {
+      color: #ff65c7;
+      font-size: 12px;
+      text-align: center;
+      padding: 10px;
+    }
+
+    /* CUSTOM BUDDY */
 
     .hb-custom-avatar {
       display: flex;
@@ -228,6 +351,8 @@ document.addEventListener("DOMContentLoaded", () => {
       font-size: 9px;
       letter-spacing: 2px;
     }
+
+    /* MEMORY */
 
     .hb-memory-card {
       padding: 14px;
@@ -290,99 +415,28 @@ document.addEventListener("DOMContentLoaded", () => {
       text-transform: uppercase;
     }
 
-    /* CHAT IMPROVEMENTS */
+    /* MOBILE */
 
-    .hb-message-wrap {
-      display: flex;
-      flex-direction: column;
-      max-width: 85%;
-      gap: 5px;
-    }
-
-    .hb-message-wrap.user-wrap {
-      align-self: flex-end;
-      align-items: flex-end;
-    }
-
-    .hb-message-wrap.assistant-wrap {
-      align-self: flex-start;
-      align-items: flex-start;
-    }
-
-    .hb-message-text {
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-    }
-
-    .hb-message-time {
-      font-size: 10px;
-      opacity: .55;
-      padding: 0 4px;
-    }
-
-    .hb-message-actions {
-      display: flex;
-      gap: 12px;
-      margin-top: 2px;
-    }
-
-    .hb-message-actions button {
-      border: none;
-      background: transparent;
-      color: #bba9dc;
-      font-size: 11px;
-      cursor: pointer;
-      padding: 3px;
-    }
-
-    .hb-message-actions button:hover {
-      color: #00f5ff;
-    }
-
-    .hb-typing {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      padding: 13px 16px;
-      width: fit-content;
-      border-radius: 15px;
-      background: rgba(0,245,255,.08);
-      border: 1px solid rgba(0,245,255,.2);
-      margin: 5px 0;
-    }
-
-    .hb-typing span {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: #00f5ff;
-      animation: hbTyping 1s infinite ease-in-out;
-    }
-
-    .hb-typing span:nth-child(2) {
-      animation-delay: .15s;
-    }
-
-    .hb-typing span:nth-child(3) {
-      animation-delay: .3s;
-    }
-
-    @keyframes hbTyping {
-      0%, 60%, 100% {
-        transform: translateY(0);
-        opacity: .4;
+    @media (max-width: 600px) {
+      .hb-message-wrap {
+        max-width: 90%;
       }
-      30% {
-        transform: translateY(-5px);
+
+      .message {
+        font-size: 13px;
+        padding: 11px 13px;
+      }
+
+      .hb-modal {
+        padding: 20px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hb-typing span {
+        animation: none;
         opacity: 1;
       }
-    }
-
-    .hb-error-note {
-      color: #ff65c7;
-      font-size: 12px;
-      text-align: center;
-      padding: 10px;
     }
   `;
 
@@ -392,7 +446,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function readStorage(key, fallback) {
     try {
-      return JSON.parse(localStorage.getItem(key)) ?? fallback;
+      const value = JSON.parse(localStorage.getItem(key));
+      return value ?? fallback;
     } catch {
       return fallback;
     }
@@ -502,6 +557,8 @@ document.addEventListener("DOMContentLoaded", () => {
   // OPEN CHAT
 
   function openChat(buddy) {
+    if (isSending) return;
+
     activeBuddy = buddy;
     lastError = "";
 
@@ -539,6 +596,8 @@ document.addEventListener("DOMContentLoaded", () => {
   // GO HOME
 
   function goHome() {
+    if (isSending) return;
+
     activeBuddy = null;
     chatView.hidden = true;
     homeView.hidden = false;
@@ -613,6 +672,11 @@ document.addEventListener("DOMContentLoaded", () => {
       bubble.className =
         `message ${isAssistant ? "assistant" : "user"}`;
 
+      bubble.setAttribute(
+        "aria-label",
+        isAssistant ? `${activeBuddy.name} message` : "Your message"
+      );
+
       const text = document.createElement("div");
       text.className = "hb-message-text";
       text.textContent = message.text;
@@ -633,6 +697,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const copyButton = document.createElement("button");
         copyButton.type = "button";
         copyButton.textContent = "Copy";
+        copyButton.setAttribute("aria-label", "Copy message");
 
         copyButton.addEventListener("click", () => {
           copyText(message.text, copyButton);
@@ -671,6 +736,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (lastError) {
       const error = document.createElement("div");
       error.className = "hb-error-note";
+      error.setAttribute("role", "alert");
       error.textContent = lastError;
 
       messageList.appendChild(error);
@@ -694,18 +760,26 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function copyText(text, button) {
     try {
-      await navigator.clipboard.writeText(text);
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        throw new Error("Clipboard unavailable");
+      }
+
       button.textContent = "Copied!";
     } catch {
       const textarea = document.createElement("textarea");
       textarea.value = text;
 
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+
       document.body.appendChild(textarea);
       textarea.select();
 
       try {
-        document.execCommand("copy");
-        button.textContent = "Copied!";
+        const copied = document.execCommand("copy");
+        button.textContent = copied ? "Copied!" : "Copy failed";
       } catch {
         button.textContent = "Copy failed";
       }
@@ -731,9 +805,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (submitButton) {
       submitButton.disabled = value;
-      submitButton.textContent = value ? "Sending..." : "Send";
       submitButton.setAttribute("aria-busy", String(value));
+      submitButton.setAttribute(
+        "aria-label",
+        value ? "Sending message" : "Send message"
+      );
     }
+
+    chatForm.setAttribute("aria-busy", String(value));
 
     messageInput.placeholder = value
       ? "Your Buddy is thinking..."
@@ -762,13 +841,27 @@ document.addEventListener("DOMContentLoaded", () => {
       })
     });
 
-    const result = await response.json();
+    const responseText = await response.text();
 
-    if (!response.ok) {
-      throw new Error(result.error || "AI could not respond.");
+    let result;
+
+    try {
+      result = JSON.parse(responseText);
+    } catch {
+      throw new Error(
+        response.ok
+          ? "AI returned an invalid response. Please try again."
+          : "Server error. Please try again in a moment."
+      );
     }
 
-    if (!result.reply) {
+    if (!response.ok) {
+      throw new Error(
+        result.error || `AI request failed (${response.status}).`
+      );
+    }
+
+    if (!result.reply || typeof result.reply !== "string") {
       throw new Error("AI returned an empty reply.");
     }
 
@@ -1081,7 +1174,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // CHAT MENU
 
   $("#chatMenu").addEventListener("click", () => {
-    if (!activeBuddy) return;
+    if (!activeBuddy || isSending) return;
 
     const buddyId = activeBuddy.id;
     const buddyName = activeBuddy.name;
@@ -1330,6 +1423,8 @@ document.addEventListener("DOMContentLoaded", () => {
   // PROFILE
 
   function showProfile() {
+    if (isSending) return;
+
     const memories = getMemories();
 
     const memoryCount = Object.values(memories).filter(
