@@ -750,5 +750,27 @@ button:disabled {
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+     /* FIX: User message vertical wrapping */
+#messageList .message.user {
+  width: fit-content !important;
+  min-width: 65px;
+  max-width: 78% !important;
+  flex-shrink: 0;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: break-word;
+  text-align: left;
+}
+
+#messageList .message.user .hb-message-wrap {
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+}
+
+#messageList .message.user .hb-message-text {
+  white-space: pre-wrap;
+  word-break: normal;
+  overflow-wrap: break-word;
   }
 }
