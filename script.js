@@ -14,8 +14,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const BUDDY_KEY = "heybuddy_buddies";
   const CHAT_KEY = "heybuddy_chats";
+  const MEMORY_KEY = "heybuddy_memories";
 
-  // CLOUDFLARE WORKER CONNECTION
   const AI_API_URL = "https://heybuddy-ai.tusharbhatia0102.workers.dev/chat";
 
   let activeBuddy = null;
@@ -53,7 +53,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
-  // EXTRA MODAL AND CHAT STYLING
+  // EXTRA STYLING
 
   const extraStyle = document.createElement("style");
 
@@ -198,6 +198,26 @@ document.addEventListener("DOMContentLoaded", () => {
     return readStorage(CHAT_KEY, {});
   }
 
+  // LONG-TERM MEMORY
+
+  function getMemories() {
+    return readStorage(MEMORY_KEY, {});
+  }
+
+  function getBuddyMemory(buddyId) {
+    const memories = getMemories();
+    return String(memories[buddyId] || "");
+  }
+
+  function saveBuddyMemory(buddyId, memory) {
+    if (typeof memory !== "string") return false;
+
+    const memories = getMemories();
+    memories[buddyId] = memory.slice(0, 3000);
+
+    return saveStorage(MEMORY_KEY, memories);
+  }
+
   // SAFE TEXT
 
   function escapeHTML(value) {
@@ -261,10 +281,12 @@ document.addEventListener("DOMContentLoaded", () => {
     bottomNav.hidden = true;
 
     $("#chatBuddyName").textContent = buddy.name;
+
     $("#chatBuddyStatus").textContent =
       buddy.description || buddy.personality || "Your AI companion";
 
     $("#chatAvatar").textContent = buddy.symbol || "✦";
+
     $("#chatOrb").style.background =
       buddy.type === "Friend"
         ? "radial-gradient(circle at 35% 30%,#c5dcff,#557ec9 50%,#252044)"
@@ -273,6 +295,7 @@ document.addEventListener("DOMContentLoaded", () => {
         : "";
 
     $("#orbSymbol").textContent = buddy.symbol || "✦";
+
     $("#chatWelcome").textContent =
       buddy.welcome || `Hey, I'm ${buddy.name}.`;
 
@@ -365,7 +388,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // SEND MESSAGE + GET AI REPLY
+  // SEND MESSAGE + AI + MEMORY
 
   async function sendMessage(text) {
     if (!activeBuddy || isSending) return;
@@ -383,7 +406,6 @@ document.addEventListener("DOMContentLoaded", () => {
       chats[buddyId] = [];
     }
 
-    // Old messages without a role are treated as user messages.
     const history = chats[buddyId].map(message => ({
       role: message.role === "model" ? "model" : "user",
       text: message.text
@@ -415,12 +437,17 @@ document.addEventListener("DOMContentLoaded", () => {
         },
         body: JSON.stringify({
           message: cleanText,
+
           buddy: {
             name: buddy.name,
             type: buddy.type,
             personality: buddy.personality || buddy.description
           },
-          history
+
+          history,
+
+          // Send this Buddy's saved memory
+          memory: getBuddyMemory(buddyId)
         })
       });
 
@@ -434,6 +461,12 @@ document.addEventListener("DOMContentLoaded", () => {
         throw new Error("AI returned an empty reply.");
       }
 
+      // SAVE UPDATED LONG-TERM MEMORY
+      if (typeof result.memory === "string") {
+        saveBuddyMemory(buddyId, result.memory);
+      }
+
+      // SAVE AI REPLY
       const latestChats = getChats();
 
       if (!latestChats[buddyId]) {
@@ -463,7 +496,9 @@ document.addEventListener("DOMContentLoaded", () => {
       if (activeBuddy && activeBuddy.id === buddyId) {
         const note = document.createElement("div");
         note.className = "system-note";
-        note.textContent = error.message || "Something went wrong. Please try again.";
+        note.textContent =
+          error.message || "Something went wrong. Please try again.";
+
         messageList.appendChild(note);
       }
 
@@ -494,19 +529,27 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#chatMenu").addEventListener("click", () => {
     if (!activeBuddy) return;
 
+    const buddyId = activeBuddy.id;
+    const buddyName = activeBuddy.name;
+
     const overlay = showModal(
       "Chat options",
       `
-        <p>Manage your conversation with ${escapeHTML(activeBuddy.name)}.</p>
+        <p>Manage your conversation with ${escapeHTML(buddyName)}.</p>
+
         <button class="hb-primary" id="clearChat">
           Clear conversation
         </button>
+
+        <p style="margin-top:14px;">
+          Your Buddy's long-term memory will remain safe.
+        </p>
       `
     );
 
     overlay.querySelector("#clearChat").onclick = () => {
       const chats = getChats();
-      delete chats[activeBuddy.id];
+      delete chats[buddyId];
 
       if (saveStorage(CHAT_KEY, chats)) {
         closeModal();
@@ -522,7 +565,8 @@ document.addEventListener("DOMContentLoaded", () => {
       "More about HeyBuddy",
       `
         <p>Your conversations are saved on this device.</p>
-        <p>AI replies are now connected through HeyBuddy AI.</p>
+        <p>Your Buddies can remember useful details from previous conversations.</p>
+        <p>Each Buddy has a separate memory. Clearing a conversation does not erase it.</p>
         <button class="hb-primary" onclick="this.closest('.hb-overlay').remove()">
           Got it
         </button>
@@ -601,7 +645,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const name = overlay.querySelector("#buddyName").value.trim();
         const type = overlay.querySelector("#buddyType").value;
-        const personality = overlay.querySelector("#buddyPersonality").value.trim();
+        const personality =
+          overlay.querySelector("#buddyPersonality").value.trim();
+
         const error = overlay.querySelector("#buddyError");
 
         if (!name || !personality) {
@@ -712,13 +758,25 @@ document.addEventListener("DOMContentLoaded", () => {
   // PROFILE
 
   function showProfile() {
+    const memories = getMemories();
+
+    const memoryCount = Object.values(memories).filter(
+      memory => typeof memory === "string" && memory.trim()
+    ).length;
+
     showModal(
       "Your HeyBuddy profile",
       `
         <div class="hb-custom-avatar">J</div>
+
         <p>Welcome to your personal AI world.</p>
+
         <p>Custom Buddies: ${getBuddies().length}</p>
+
+        <p>Saved Buddy memories: ${memoryCount}</p>
+
         <p>HeyBuddy AI is connected.</p>
+
         <button class="hb-primary" onclick="this.closest('.hb-overlay').remove()">
           Close
         </button>
