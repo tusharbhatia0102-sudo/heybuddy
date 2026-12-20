@@ -16,11 +16,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const CHAT_KEY = "heybuddy_chats";
   const MEMORY_KEY = "heybuddy_memories";
 
-  const AI_API_URL =
-    "https://heybuddy-ai.tusharbhatia0102.workers.dev/chat";
+  const AI_API_URL = "https://heybuddy-ai.tusharbhatia0102.workers.dev/chat";
 
   let activeBuddy = null;
   let isSending = false;
+  let lastError = "";
 
   const presets = {
     Alex: {
@@ -32,7 +32,6 @@ document.addEventListener("DOMContentLoaded", () => {
       intro: "Start a conversation. No pressure, just your vibe.",
       symbol: "♡"
     },
-
     Jordan: {
       id: "jordan",
       name: "Jordan",
@@ -42,7 +41,6 @@ document.addEventListener("DOMContentLoaded", () => {
       intro: "Your partner in fun and chaos is here.",
       symbol: "✦"
     },
-
     Mia: {
       id: "mia",
       name: "Mia",
@@ -85,9 +83,7 @@ document.addEventListener("DOMContentLoaded", () => {
       color: #f4f0ff;
     }
 
-    .hb-modal h2 {
-      margin-bottom: 12px;
-    }
+    .hb-modal h2 { margin-bottom: 12px; }
 
     .hb-modal p {
       color: #aaa1bf;
@@ -263,6 +259,89 @@ document.addEventListener("DOMContentLoaded", () => {
       margin-bottom: 8px;
       text-transform: uppercase;
     }
+
+    /* NEW CHAT IMPROVEMENTS */
+
+    .hb-message-wrap {
+      display: flex;
+      flex-direction: column;
+      max-width: 85%;
+      gap: 5px;
+    }
+
+    .hb-message-wrap.user-wrap {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+
+    .hb-message-wrap.assistant-wrap {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .hb-message-text {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .hb-message-time {
+      font-size: 10px;
+      opacity: .55;
+      padding: 0 4px;
+    }
+
+    .hb-message-actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 2px;
+    }
+
+    .hb-message-actions button {
+      border: none;
+      background: transparent;
+      color: #bba9dc;
+      font-size: 11px;
+      cursor: pointer;
+      padding: 3px;
+    }
+
+    .hb-message-actions button:hover {
+      color: #ffffff;
+    }
+
+    .hb-typing {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 13px 16px;
+      width: fit-content;
+      border-radius: 15px;
+      background: rgba(167,139,250,.14);
+      margin: 5px 0;
+    }
+
+    .hb-typing span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #c8b5ff;
+      animation: hbTyping 1s infinite ease-in-out;
+    }
+
+    .hb-typing span:nth-child(2) { animation-delay: .15s; }
+    .hb-typing span:nth-child(3) { animation-delay: .3s; }
+
+    @keyframes hbTyping {
+      0%, 60%, 100% { transform: translateY(0); opacity: .4; }
+      30% { transform: translateY(-5px); opacity: 1; }
+    }
+
+    .hb-error-note {
+      color: #ffaaaa;
+      font-size: 12px;
+      text-align: center;
+      padding: 10px;
+    }
   `;
 
   document.head.appendChild(extraStyle);
@@ -308,25 +387,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function saveBuddyMemory(buddyId, memory) {
     if (typeof memory !== "string") return false;
-
     const memories = getMemories();
     memories[buddyId] = memory.slice(0, 3000);
-
     return saveStorage(MEMORY_KEY, memories);
   }
 
   function deleteBuddyMemory(buddyId) {
     const memories = getMemories();
     delete memories[buddyId];
-
     return saveStorage(MEMORY_KEY, memories);
   }
 
   function getAllBuddies() {
-    return [
-      ...Object.values(presets),
-      ...getBuddies()
-    ];
+    return [...Object.values(presets), ...getBuddies()];
   }
 
   // SAFE TEXT
@@ -362,7 +435,6 @@ document.addEventListener("DOMContentLoaded", () => {
     `;
 
     document.body.appendChild(overlay);
-
     overlay.querySelector(".hb-close").onclick = closeModal;
 
     overlay.addEventListener("click", event => {
@@ -386,13 +458,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function openChat(buddy) {
     activeBuddy = buddy;
+    lastError = "";
 
     homeView.hidden = true;
     chatView.hidden = false;
     bottomNav.hidden = true;
 
     $("#chatBuddyName").textContent = buddy.name;
-
     $("#chatBuddyStatus").textContent =
       buddy.description || buddy.personality || "Your AI companion";
 
@@ -406,15 +478,11 @@ document.addEventListener("DOMContentLoaded", () => {
         : "";
 
     $("#orbSymbol").textContent = buddy.symbol || "✦";
-
-    $("#chatWelcome").textContent =
-      buddy.welcome || `Hey, I'm ${buddy.name}.`;
-
+    $("#chatWelcome").textContent = buddy.welcome || `Hey, I'm ${buddy.name}.`;
     $("#chatDescription").textContent =
       buddy.intro || buddy.personality || "Let's get to know each other.";
 
     renderMessages();
-
     window.scrollTo(0, 0);
     messageInput.focus();
   }
@@ -423,11 +491,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function goHome() {
     activeBuddy = null;
-
     chatView.hidden = true;
     homeView.hidden = false;
     bottomNav.hidden = false;
-
     window.scrollTo(0, 0);
   }
 
@@ -456,6 +522,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
   $("#profileButton").addEventListener("click", showProfile);
 
+  // MESSAGE TIME
+
+  function formatMessageTime(time) {
+    if (!time) return "";
+
+    const date = new Date(time);
+
+    if (Number.isNaN(date.getTime())) return "";
+
+    return date.toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  }
+
   // RENDER MESSAGES
 
   function renderMessages() {
@@ -470,25 +551,114 @@ document.addEventListener("DOMContentLoaded", () => {
       </div>
     `;
 
-    messages.forEach(message => {
+    messages.forEach((message, index) => {
+      const isAssistant = message.role === "model";
+
+      const wrapper = document.createElement("div");
+      wrapper.className = `hb-message-wrap ${isAssistant ? "assistant-wrap" : "user-wrap"}`;
+
       const bubble = document.createElement("div");
+      bubble.className = `message ${isAssistant ? "assistant" : "user"}`;
 
-      const role = message.role === "model" ? "assistant" : "user";
+      const text = document.createElement("div");
+      text.className = "hb-message-text";
+      text.textContent = message.text;
 
-      bubble.className = `message ${role}`;
-      bubble.textContent = message.text;
+      bubble.appendChild(text);
+      wrapper.appendChild(bubble);
 
-      messageList.appendChild(bubble);
+      const time = document.createElement("div");
+      time.className = "hb-message-time";
+      time.textContent = formatMessageTime(message.time);
+      wrapper.appendChild(time);
+
+      if (isAssistant) {
+        const actions = document.createElement("div");
+        actions.className = "hb-message-actions";
+
+        const copyButton = document.createElement("button");
+        copyButton.type = "button";
+        copyButton.textContent = "Copy";
+
+        copyButton.addEventListener("click", () => {
+          copyText(message.text, copyButton);
+        });
+
+        actions.appendChild(copyButton);
+
+        if (index === messages.length - 1 && !isSending) {
+          const regenerateButton = document.createElement("button");
+          regenerateButton.type = "button";
+          regenerateButton.textContent = "↻ Regenerate";
+
+          regenerateButton.addEventListener("click", regenerateReply);
+          actions.appendChild(regenerateButton);
+        }
+
+        wrapper.appendChild(actions);
+      }
+
+      messageList.appendChild(wrapper);
     });
 
+    if (isSending) {
+      const typing = document.createElement("div");
+      typing.className = "hb-typing";
+      typing.innerHTML = "<span></span><span></span><span></span>";
+      messageList.appendChild(typing);
+    }
+
+    if (lastError) {
+      const error = document.createElement("div");
+      error.className = "hb-error-note";
+      error.textContent = lastError;
+      messageList.appendChild(error);
+    }
+
     suggestionArea.hidden = messages.length > 0;
+    scrollToLatest();
+  }
+
+  function scrollToLatest() {
+    requestAnimationFrame(() => {
+      messageList.lastElementChild?.scrollIntoView({
+        behavior: "smooth",
+        block: "end"
+      });
+    });
+  }
+
+  // COPY MESSAGE
+
+  async function copyText(text, button) {
+    try {
+      await navigator.clipboard.writeText(text);
+      button.textContent = "Copied!";
+    } catch {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      document.body.appendChild(textarea);
+      textarea.select();
+
+      try {
+        document.execCommand("copy");
+        button.textContent = "Copied!";
+      } catch {
+        button.textContent = "Copy failed";
+      }
+
+      textarea.remove();
+    }
+
+    setTimeout(() => {
+      if (button.isConnected) button.textContent = "Copy";
+    }, 1500);
   }
 
   // LOADING STATE
 
   function setSending(value) {
     isSending = value;
-
     messageInput.disabled = value;
 
     const submitButton = chatForm.querySelector('button[type="submit"]');
@@ -499,13 +669,61 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  // API REQUEST
+
+  async function requestBuddyReply(buddy, buddyId, message, history) {
+    const response = await fetch(AI_API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message,
+        buddy: {
+          name: buddy.name,
+          type: buddy.type,
+          personality: buddy.personality || buddy.description
+        },
+        history,
+        memory: getBuddyMemory(buddyId)
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "AI could not respond.");
+    }
+
+    if (!result.reply) {
+      throw new Error("AI returned an empty reply.");
+    }
+
+    if (typeof result.memory === "string") {
+      saveBuddyMemory(buddyId, result.memory);
+    }
+
+    const latestChats = getChats();
+
+    if (!latestChats[buddyId]) {
+      latestChats[buddyId] = [];
+    }
+
+    latestChats[buddyId].push({
+      role: "model",
+      text: result.reply,
+      time: new Date().toISOString()
+    });
+
+    saveStorage(CHAT_KEY, latestChats);
+  }
+
   // SEND MESSAGE + AI + MEMORY
 
   async function sendMessage(text) {
     if (!activeBuddy || isSending) return;
 
     const cleanText = text.trim();
-
     if (!cleanText) return;
 
     const buddy = activeBuddy;
@@ -530,95 +748,73 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (!saveStorage(CHAT_KEY, chats)) return;
 
+    lastError = "";
     messageInput.value = "";
-    renderMessages();
-
-    messageList.lastElementChild?.scrollIntoView({
-      behavior: "smooth",
-      block: "end"
-    });
 
     setSending(true);
+    renderMessages();
 
     try {
-      const response = await fetch(AI_API_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          message: cleanText,
-
-          buddy: {
-            name: buddy.name,
-            type: buddy.type,
-            personality: buddy.personality || buddy.description
-          },
-
-          history,
-
-          memory: getBuddyMemory(buddyId)
-        })
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || "AI could not respond.");
-      }
-
-      if (!result.reply) {
-        throw new Error("AI returned an empty reply.");
-      }
-
-      // SAVE UPDATED LONG-TERM MEMORY
-
-      if (typeof result.memory === "string") {
-        saveBuddyMemory(buddyId, result.memory);
-      }
-
-      // SAVE AI REPLY
-
-      const latestChats = getChats();
-
-      if (!latestChats[buddyId]) {
-        latestChats[buddyId] = [];
-      }
-
-      latestChats[buddyId].push({
-        role: "model",
-        text: result.reply,
-        time: new Date().toISOString()
-      });
-
-      saveStorage(CHAT_KEY, latestChats);
-
-      if (activeBuddy && activeBuddy.id === buddyId) {
-        renderMessages();
-
-        messageList.lastElementChild?.scrollIntoView({
-          behavior: "smooth",
-          block: "end"
-        });
-      }
-
+      await requestBuddyReply(buddy, buddyId, cleanText, history);
     } catch (error) {
       console.error("HeyBuddy AI error:", error);
-
-      if (activeBuddy && activeBuddy.id === buddyId) {
-        const note = document.createElement("div");
-        note.className = "system-note";
-        note.textContent =
-          error.message || "Something went wrong. Please try again.";
-
-        messageList.appendChild(note);
-      }
-
+      lastError = error.message || "Something went wrong. Please try again.";
     } finally {
       setSending(false);
 
       if (activeBuddy && activeBuddy.id === buddyId) {
+        renderMessages();
         messageInput.focus();
+      }
+    }
+  }
+
+  // REGENERATE LAST REPLY
+
+  async function regenerateReply() {
+    if (!activeBuddy || isSending) return;
+
+    const buddy = activeBuddy;
+    const buddyId = buddy.id;
+
+    const chats = getChats();
+    const messages = chats[buddyId] || [];
+
+    if (messages.length < 2) return;
+
+    const lastMessage = messages[messages.length - 1];
+    const userMessage = messages[messages.length - 2];
+
+    if (lastMessage.role !== "model" || userMessage.role !== "user") {
+      return;
+    }
+
+    const originalQuestion = userMessage.text;
+
+    messages.pop();
+    chats[buddyId] = messages;
+
+    if (!saveStorage(CHAT_KEY, chats)) return;
+
+    const history = messages.slice(0, -1).map(message => ({
+      role: message.role === "model" ? "model" : "user",
+      text: message.text
+    })).slice(-12);
+
+    lastError = "";
+    setSending(true);
+    renderMessages();
+
+    try {
+      await requestBuddyReply(buddy, buddyId, originalQuestion, history);
+    } catch (error) {
+      console.error("HeyBuddy regenerate error:", error);
+      lastError = error.message || "Could not regenerate reply.";
+    } finally {
+      setSending(false);
+
+      if (activeBuddy && activeBuddy.id === buddyId) {
+        renderMessages();
       }
     }
   }
@@ -640,19 +836,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function openMemoryManager() {
     const buddies = getAllBuddies();
-
     const memories = getMemories();
 
     const overlay = showModal(
       "Buddy Memory Manager 🧠",
       `
         <p>Manage what each Buddy remembers about you.</p>
-
         <div id="memoryList"></div>
-
-        <button class="hb-secondary" id="memoryDone">
-          Close
-        </button>
+        <button class="hb-secondary" id="memoryDone">Close</button>
       `
     );
 
@@ -687,9 +878,7 @@ document.addEventListener("DOMContentLoaded", () => {
             type="button"
             ${memory ? "" : "disabled"}
             style="${memory ? "" : "opacity:.4;cursor:not-allowed;"}"
-          >
-            Delete
-          </button>
+          >Delete</button>
         </div>
       `;
 
@@ -699,7 +888,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
       card.querySelector(".delete-memory").addEventListener("click", () => {
         if (!getBuddyMemory(buddy.id).trim()) return;
-
         openMemoryDeleteConfirmation(buddy);
       });
 
@@ -707,11 +895,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     if (buddies.length === 0) {
-      list.innerHTML = `
-        <div class="hb-memory-empty">
-          No Buddies available.
-        </div>
-      `;
+      list.innerHTML = `<div class="hb-memory-empty">No Buddies available.</div>`;
     }
 
     overlay.querySelector("#memoryDone").onclick = closeModal;
@@ -727,9 +911,7 @@ document.addEventListener("DOMContentLoaded", () => {
       `
         <p>Write or edit what ${escapeHTML(buddy.name)} should remember about you.</p>
 
-        <label class="hb-memory-label" for="memoryEditor">
-          Saved memory
-        </label>
+        <label class="hb-memory-label" for="memoryEditor">Saved memory</label>
 
         <textarea
           id="memoryEditor"
@@ -737,19 +919,11 @@ document.addEventListener("DOMContentLoaded", () => {
           placeholder="Example: My favourite colour is blue. I love horror movies."
         >${escapeHTML(currentMemory)}</textarea>
 
-        <p id="memoryCounter">
-          ${currentMemory.length}/3000 characters
-        </p>
-
+        <p id="memoryCounter">${currentMemory.length}/3000 characters</p>
         <p id="memoryError" class="hb-error"></p>
 
-        <button class="hb-primary" id="saveMemory">
-          Save memory
-        </button>
-
-        <button class="hb-secondary" id="cancelMemory">
-          Cancel
-        </button>
+        <button class="hb-primary" id="saveMemory">Save memory</button>
+        <button class="hb-secondary" id="cancelMemory">Cancel</button>
       `
     );
 
@@ -773,7 +947,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     overlay.querySelector("#cancelMemory").onclick = openMemoryManager;
-
     editor.focus();
   }
 
@@ -783,20 +956,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const overlay = showModal(
       "Delete saved memory?",
       `
-        <p>
-          This will permanently delete ${escapeHTML(buddy.name)}'s saved memory
-          from this browser.
-        </p>
-
+        <p>This will permanently delete ${escapeHTML(buddy.name)}'s saved memory from this browser.</p>
         <p>Your actual chat conversation will remain untouched.</p>
 
-        <button class="hb-danger" id="confirmDeleteMemory">
-          Yes, delete memory
-        </button>
-
-        <button class="hb-secondary" id="cancelDeleteMemory">
-          Cancel
-        </button>
+        <button class="hb-danger" id="confirmDeleteMemory">Yes, delete memory</button>
+        <button class="hb-secondary" id="cancelDeleteMemory">Cancel</button>
       `
     );
 
@@ -806,8 +970,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     };
 
-    overlay.querySelector("#cancelDeleteMemory").onclick =
-      openMemoryManager;
+    overlay.querySelector("#cancelDeleteMemory").onclick = openMemoryManager;
   }
 
   // CHAT MENU
@@ -824,9 +987,7 @@ document.addEventListener("DOMContentLoaded", () => {
       `
         <p>Manage your conversation with ${escapeHTML(buddyName)}.</p>
 
-        <button class="hb-primary" id="clearChat">
-          Clear conversation
-        </button>
+        <button class="hb-primary" id="clearChat">Clear conversation</button>
 
         <button class="hb-secondary" id="manageChatMemory">
           Manage ${escapeHTML(buddyName)}'s memory 🧠
@@ -843,6 +1004,7 @@ document.addEventListener("DOMContentLoaded", () => {
       delete chats[buddyId];
 
       if (saveStorage(CHAT_KEY, chats)) {
+        lastError = "";
         closeModal();
         renderMessages();
       }
@@ -863,13 +1025,8 @@ document.addEventListener("DOMContentLoaded", () => {
         <p>Your Buddies can remember useful details from previous conversations.</p>
         <p>Each Buddy has a separate memory. Clearing a conversation does not erase it.</p>
 
-        <button class="hb-primary" id="moreInfoDone">
-          Got it
-        </button>
-
-        <button class="hb-secondary" id="moreInfoMemory">
-          Open Memory Manager 🧠
-        </button>
+        <button class="hb-primary" id="moreInfoDone">Got it</button>
+        <button class="hb-secondary" id="moreInfoMemory">Open Memory Manager 🧠</button>
       `
     );
 
@@ -881,7 +1038,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.querySelectorAll(".category").forEach(button => {
     button.addEventListener("click", () => {
-
       document.querySelectorAll(".category").forEach(item => {
         item.classList.remove("active");
       });
@@ -892,9 +1048,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       document.querySelectorAll(".companion-card").forEach(card => {
         card.style.display =
-          selected === "All" || selected === card.dataset.type
-            ? ""
-            : "none";
+          selected === "All" || selected === card.dataset.type ? "" : "none";
       });
     });
   });
@@ -908,14 +1062,7 @@ document.addEventListener("DOMContentLoaded", () => {
         <p>Give your companion a name and personality.</p>
 
         <form id="buddyForm">
-
-          <input
-            type="text"
-            id="buddyName"
-            placeholder="Buddy name"
-            maxlength="24"
-            required
-          >
+          <input type="text" id="buddyName" placeholder="Buddy name" maxlength="24" required>
 
           <select id="buddyType">
             <option value="Friend">Best Friend</option>
@@ -923,80 +1070,64 @@ document.addEventListener("DOMContentLoaded", () => {
             <option value="Support">Support Listener</option>
           </select>
 
-          <input
-            type="text"
-            id="buddyPersonality"
-            placeholder="Personality (funny, caring...)"
-            maxlength="100"
-            required
-          >
+          <input type="text" id="buddyPersonality" placeholder="Personality (funny, caring...)" maxlength="100" required>
 
           <p id="buddyError" class="hb-error"></p>
 
-          <button class="hb-primary" type="submit">
-            Create my Buddy
-          </button>
-
+          <button class="hb-primary" type="submit">Create my Buddy</button>
         </form>
       `
     );
 
-    overlay.querySelector("#buddyForm").addEventListener(
-      "submit",
-      event => {
-        event.preventDefault();
+    overlay.querySelector("#buddyForm").addEventListener("submit", event => {
+      event.preventDefault();
 
-        const name = overlay.querySelector("#buddyName").value.trim();
-        const type = overlay.querySelector("#buddyType").value;
-        const personality =
-          overlay.querySelector("#buddyPersonality").value.trim();
+      const name = overlay.querySelector("#buddyName").value.trim();
+      const type = overlay.querySelector("#buddyType").value;
+      const personality = overlay.querySelector("#buddyPersonality").value.trim();
+      const error = overlay.querySelector("#buddyError");
 
-        const error = overlay.querySelector("#buddyError");
-
-        if (!name || !personality) {
-          error.textContent = "Please fill in all details.";
-          return;
-        }
-
-        const buddies = getBuddies();
-
-        if (buddies.length >= 20) {
-          error.textContent = "Maximum 20 custom Buddies allowed.";
-          return;
-        }
-
-        const buddy = {
-          id: "custom-" + Date.now(),
-          name,
-          type,
-          personality,
-          description: personality,
-          symbol: "✦"
-        };
-
-        buddies.push(buddy);
-
-        if (!saveStorage(BUDDY_KEY, buddies)) return;
-
-        closeModal();
-        renderCustomBuddies();
-
-        const readyOverlay = showModal(
-          "Your Buddy is ready! ✨",
-          `
-            <p>${escapeHTML(name)} has joined your Buddy list.</p>
-            <button class="hb-primary" id="meetNewBuddy">
-              Meet your Buddy
-            </button>
-          `
-        );
-
-        readyOverlay.querySelector("#meetNewBuddy").onclick = () => {
-          closeModal();
-          openChat(buddy);
-        };
+      if (!name || !personality) {
+        error.textContent = "Please fill in all details.";
+        return;
       }
-    );
+
+      const buddies = getBuddies();
+
+      if (buddies.length >= 20) {
+        error.textContent = "Maximum 20 custom Buddies allowed.";
+        return;
+      }
+
+      const buddy = {
+        id: "custom-" + Date.now(),
+        name,
+        type,
+        personality,
+        description: personality,
+        symbol: "✦"
+      };
+
+      buddies.push(buddy);
+
+      if (!saveStorage(BUDDY_KEY, buddies)) return;
+
+      closeModal();
+      renderCustomBuddies();
+
+      const readyOverlay = showModal(
+        "Your Buddy is ready! ✨",
+        `
+          <p>${escapeHTML(name)} has joined your Buddy list.</p>
+          <button class="hb-primary" id="meetNewBuddy">Meet your Buddy</button>
+        `
+      );
+
+      readyOverlay.querySelector("#meetNewBuddy").onclick = () => {
+        closeModal();
+        openChat(buddy);
+      };
+    });
   }
 
   $("#createBuddy").addEventListener("click", openCreateBuddy);
@@ -1005,7 +1136,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function renderCustomBuddies() {
     getBuddies().forEach(buddy => {
-
       if (document.getElementById("buddy-" + buddy.id)) return;
 
       const card = document.createElement("article");
@@ -1021,9 +1151,7 @@ document.addEventListener("DOMContentLoaded", () => {
         </div>
 
         <span class="online">● Your creation</span>
-
         <h3>${escapeHTML(buddy.name)}</h3>
-
         <p>${escapeHTML(buddy.personality)}</p>
 
         <button class="chat-btn" type="button">
@@ -1038,14 +1166,11 @@ document.addEventListener("DOMContentLoaded", () => {
       grid.appendChild(card);
     });
 
-    const selected =
-      $(".category.active")?.dataset.category || "All";
+    const selected = $(".category.active")?.dataset.category || "All";
 
     document.querySelectorAll(".companion-card").forEach(card => {
       card.style.display =
-        selected === "All" || selected === card.dataset.type
-          ? ""
-          : "none";
+        selected === "All" || selected === card.dataset.type ? "" : "none";
     });
   }
 
@@ -1073,26 +1198,19 @@ document.addEventListener("DOMContentLoaded", () => {
         <div class="hb-custom-avatar">J</div>
 
         <p>Welcome to your personal AI world.</p>
-
         <p>Custom Buddies: ${getBuddies().length}</p>
-
         <p>Saved Buddy memories: ${memoryCount}</p>
-
         <p>HeyBuddy AI is connected.</p>
 
         <button class="hb-primary" id="openMemoryManager">
           Manage Buddy Memories 🧠
         </button>
 
-        <button class="hb-secondary" id="closeProfile">
-          Close
-        </button>
+        <button class="hb-secondary" id="closeProfile">Close</button>
       `
     );
 
-    overlay.querySelector("#openMemoryManager").onclick =
-      openMemoryManager;
-
+    overlay.querySelector("#openMemoryManager").onclick = openMemoryManager;
     overlay.querySelector("#closeProfile").onclick = closeModal;
   }
 
