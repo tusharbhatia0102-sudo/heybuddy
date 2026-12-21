@@ -19,13 +19,32 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="HeyBuddy">
+
+  <style>
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+
+    .brand-logo {
+      width: 42px;
+      height: 42px;
+      object-fit: contain;
+      border-radius: 10px;
+    }
+  </style>
 </head>
 
 <body>
 <div class="app">
 
   <header class="topbar">
-    <a href="#" class="brand" id="homeLogo">Hey<span>Buddy.</span></a>
+    <a href="#" class="brand" id="homeLogo">
+      <img src="logo.png" alt="HeyBuddy mascot" class="brand-logo">
+      <span>Hey<span>Buddy.</span></span>
+    </a>
     <button class="profile-btn" id="profileButton">J</button>
   </header>
 
