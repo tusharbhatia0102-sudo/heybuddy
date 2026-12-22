@@ -17,12 +17,28 @@ document.addEventListener("DOMContentLoaded", () => {
   const MEMORY_KEY = "heybuddy_memories";
   const MOOD_KEY = "heybuddy_moods";
 
+  // PROACTIVE AI STORAGE
+  const LAST_ACTIVITY_KEY = "heybuddy_last_activity";
+  const LAST_BUDDY_KEY = "heybuddy_last_buddy";
+  const PROACTIVE_COOLDOWN_KEY = "heybuddy_proactive_cooldown";
+  const PROACTIVE_MESSAGE_KEY = "heybuddy_proactive_message";
+
+  const PROACTIVE_API_URL =
+    "https://heybuddy-ai.tusharbhatia0102.workers.dev/proactive";
+
+  const INACTIVITY_TIME = 30 * 60 * 1000;
+  const PROACTIVE_COOLDOWN = 6 * 60 * 60 * 1000;
+
+  let proactiveTimer = null;
+  let proactiveRequestInProgress = false;
+
   const VALID_MOODS = [
     "neutral", "happy", "romantic", "jealous",
     "annoyed", "sad", "shy"
   ];
 
-  const AI_API_URL = "https://heybuddy-ai.tusharbhatia0102.workers.dev/chat";
+  const AI_API_URL =
+    "https://heybuddy-ai.tusharbhatia0102.workers.dev/chat";
 
   let activeBuddy = null;
   let isSending = false;
@@ -37,8 +53,10 @@ document.addEventListener("DOMContentLoaded", () => {
       welcome: "A little space, just for you.",
       intro: "Start a conversation. No pressure, just your vibe.",
       symbol: "♡",
-      image: "alex.png"
+      image: "alex.png",
+      personality: "Caring, loving and understanding"
     },
+
     Jordan: {
       id: "jordan",
       name: "Jordan",
@@ -47,8 +65,10 @@ document.addEventListener("DOMContentLoaded", () => {
       welcome: "Ready for some fun?",
       intro: "Your partner in fun and chaos is here.",
       symbol: "✦",
-      image: "jordan.png"
+      image: "jordan.png",
+      personality: "Funny, friendly and playful"
     },
+
     Mia: {
       id: "mia",
       name: "Mia",
@@ -57,7 +77,8 @@ document.addEventListener("DOMContentLoaded", () => {
       welcome: "You can talk about anything.",
       intro: "Take your time. This is your space.",
       symbol: "☁",
-      image: "mia.png"
+      image: "mia.png",
+      personality: "Empathetic, calm and supportive"
     }
   };
 
@@ -632,6 +653,12 @@ document.addEventListener("DOMContentLoaded", () => {
     ) || null;
   }
 
+  function findBuddyById(id) {
+    return getAllBuddies().find(
+      buddy => String(buddy.id) === String(id)
+    ) || null;
+  }
+
   // PRESET PHOTO HELPERS
 
   function setBuddyChatPhoto(element, buddy, photoClass) {
@@ -659,18 +686,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function applyPresetPhotos() {
     const photoCards = [
-      {
-        name: "Alex",
-        image: "alex.png"
-      },
-      {
-        name: "Jordan",
-        image: "jordan.png"
-      },
-      {
-        name: "Mia",
-        image: "mia.png"
-      }
+      { name: "Alex", image: "alex.png" },
+      { name: "Jordan", image: "jordan.png" },
+      { name: "Mia", image: "mia.png" }
     ];
 
     photoCards.forEach(item => {
@@ -699,6 +717,312 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  // ================================
+  // PROACTIVE AI SYSTEM
+  // ================================
+
+  function getLastActivity() {
+    const value = Number(localStorage.getItem(LAST_ACTIVITY_KEY));
+    return Number.isFinite(value) && value > 0 ? value : 0;
+  }
+
+  function saveLastActivity(time = Date.now()) {
+    try {
+      localStorage.setItem(LAST_ACTIVITY_KEY, String(time));
+    } catch (error) {
+      console.warn("Could not save activity time:", error);
+    }
+  }
+
+  function getLastBuddyId() {
+    return localStorage.getItem(LAST_BUDDY_KEY) || "alex";
+  }
+
+  function saveLastBuddyId(id) {
+    try {
+      localStorage.setItem(LAST_BUDDY_KEY, String(id));
+    } catch (error) {
+      console.warn("Could not save last Buddy:", error);
+    }
+  }
+
+  function getProactiveCooldownTime() {
+    const value = Number(
+      localStorage.getItem(PROACTIVE_COOLDOWN_KEY)
+    );
+
+    return Number.isFinite(value) ? value : 0;
+  }
+
+  function getSavedProactiveMessage() {
+    return readStorage(PROACTIVE_MESSAGE_KEY, null);
+  }
+
+  function saveProactiveMessage(data) {
+    return saveStorage(PROACTIVE_MESSAGE_KEY, data);
+  }
+
+  function clearProactiveMessage() {
+    try {
+      localStorage.removeItem(PROACTIVE_MESSAGE_KEY);
+    } catch (error) {
+      console.warn("Could not clear proactive message:", error);
+    }
+
+    renderProactiveCard();
+  }
+
+  function renderProactiveCard() {
+    const card = $("#proactiveCard");
+    const nameElement = $("#proactiveBuddyName");
+    const messageElement = $("#proactiveMessage");
+
+    if (!card || !nameElement || !messageElement) return;
+
+    const saved = getSavedProactiveMessage();
+
+    if (
+      !saved ||
+      typeof saved.message !== "string" ||
+      !saved.message.trim()
+    ) {
+      card.hidden = true;
+      return;
+    }
+
+    nameElement.textContent = saved.buddyName || "Your Buddy";
+    messageElement.textContent = saved.message;
+
+    card.hidden = false;
+  }
+
+  async function generateProactiveMessage() {
+    if (proactiveRequestInProgress) return;
+
+    if (document.hidden || homeView.hidden) return;
+
+    if (getSavedProactiveMessage()) {
+      renderProactiveCard();
+      return;
+    }
+
+    const lastActivity = getLastActivity();
+
+    if (!lastActivity) return;
+
+    const idleTime = Date.now() - lastActivity;
+
+    if (idleTime < INACTIVITY_TIME) {
+      scheduleProactiveCheck();
+      return;
+    }
+
+    const cooldownRemaining =
+      PROACTIVE_COOLDOWN -
+      (Date.now() - getProactiveCooldownTime());
+
+    if (cooldownRemaining > 0) {
+      scheduleProactiveCheck();
+      return;
+    }
+
+    const buddy = findBuddyById(getLastBuddyId()) || presets.Alex;
+
+    const chats = getChats();
+    const history = (chats[buddy.id] || [])
+      .slice(-12)
+      .map(message => ({
+        role: message.role === "model" ? "model" : "user",
+        text: message.text
+      }));
+
+    proactiveRequestInProgress = true;
+
+    try {
+      const response = await fetch(PROACTIVE_API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          trigger: "welcome",
+
+          buddy: {
+            name: buddy.name,
+            type: buddy.type,
+            personality: buddy.personality || buddy.description
+          },
+
+          memory: getBuddyMemory(buddy.id),
+          mood: getBuddyMood(buddy.id),
+          history
+        })
+      });
+
+      const responseText = await response.text();
+
+      let result;
+
+      try {
+        result = JSON.parse(responseText);
+      } catch {
+        throw new Error("Invalid proactive AI response.");
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          result.error || `Proactive request failed (${response.status}).`
+        );
+      }
+
+      if (
+        typeof result.message !== "string" ||
+        !result.message.trim()
+      ) {
+        throw new Error("Proactive AI returned an empty message.");
+      }
+
+      // Save cooldown only after a successful response.
+      localStorage.setItem(
+        PROACTIVE_COOLDOWN_KEY,
+        String(Date.now())
+      );
+
+      saveProactiveMessage({
+        buddyId: buddy.id,
+        buddyName: buddy.name,
+        message: result.message.trim(),
+        createdAt: Date.now()
+      });
+
+      renderProactiveCard();
+
+    } catch (error) {
+      console.error("HeyBuddy proactive AI error:", error);
+    } finally {
+      proactiveRequestInProgress = false;
+    }
+  }
+
+  function scheduleProactiveCheck() {
+    clearTimeout(proactiveTimer);
+
+    if (document.hidden || chatView.hidden === false) return;
+
+    if (getSavedProactiveMessage()) {
+      renderProactiveCard();
+      return;
+    }
+
+    const lastActivity = getLastActivity();
+
+    if (!lastActivity) return;
+
+    const idleRemaining = Math.max(
+      0,
+      INACTIVITY_TIME - (Date.now() - lastActivity)
+    );
+
+    const cooldownRemaining = Math.max(
+      0,
+      PROACTIVE_COOLDOWN -
+      (Date.now() - getProactiveCooldownTime())
+    );
+
+    const waitTime = Math.max(
+      idleRemaining,
+      cooldownRemaining
+    );
+
+    proactiveTimer = setTimeout(() => {
+      generateProactiveMessage();
+    }, waitTime + 100);
+  }
+
+  function markUserActivity() {
+    saveLastActivity();
+    scheduleProactiveCheck();
+  }
+
+  // User activity resets the inactivity timer.
+  [
+    "pointerdown",
+    "keydown",
+    "touchstart",
+    "scroll",
+    "input"
+  ].forEach(eventName => {
+    document.addEventListener(
+      eventName,
+      markUserActivity,
+      { passive: true }
+    );
+  });
+
+  // If user returns to the tab, check the timer again.
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+      renderProactiveCard();
+      scheduleProactiveCheck();
+    }
+  });
+
+  window.addEventListener("focus", () => {
+    renderProactiveCard();
+    scheduleProactiveCheck();
+  });
+
+  // Proactive message dismiss button.
+  $("#proactiveDismiss")?.addEventListener("click", () => {
+    clearProactiveMessage();
+  });
+
+  // Reply to the Buddy who initiated the message.
+  $("#proactiveReply")?.addEventListener("click", () => {
+    const saved = getSavedProactiveMessage();
+
+    if (!saved) return;
+
+    const buddy = findBuddyById(saved.buddyId);
+
+    if (!buddy) {
+      clearProactiveMessage();
+      return;
+    }
+
+    const chats = getChats();
+
+    if (!chats[buddy.id]) {
+      chats[buddy.id] = [];
+    }
+
+    // Avoid adding the same proactive message twice.
+    const alreadyExists = chats[buddy.id].some(message =>
+      message.role === "model" &&
+      message.proactive === true &&
+      message.proactiveCreatedAt === saved.createdAt
+    );
+
+    if (!alreadyExists) {
+      chats[buddy.id].push({
+        role: "model",
+        text: saved.message,
+        time: new Date().toISOString(),
+        proactive: true,
+        proactiveCreatedAt: saved.createdAt
+      });
+
+      if (!saveStorage(CHAT_KEY, chats)) return;
+    }
+
+    clearProactiveMessage();
+    openChat(buddy);
+  });
+
+  // ================================
+  // END PROACTIVE AI SYSTEM
+  // ================================
+
   // OPEN CHAT
 
   function openChat(buddy) {
@@ -706,6 +1030,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     activeBuddy = buddy;
     lastError = "";
+
+    // Remember the last Buddy the user opened.
+    saveLastBuddyId(buddy.id);
+    markUserActivity();
 
     homeView.hidden = true;
     chatView.hidden = false;
@@ -755,7 +1083,11 @@ document.addEventListener("DOMContentLoaded", () => {
     chatView.hidden = true;
     homeView.hidden = false;
     bottomNav.hidden = false;
+
     window.scrollTo(0, 0);
+
+    renderProactiveCard();
+    scheduleProactiveCheck();
   }
 
   $("#backHome").addEventListener("click", goHome);
@@ -1053,6 +1385,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const buddy = activeBuddy;
     const buddyId = buddy.id;
+
+    saveLastBuddyId(buddyId);
+    markUserActivity();
 
     const chats = getChats();
 
@@ -1619,5 +1954,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
   applyPresetPhotos();
   renderCustomBuddies();
+
+  // Restore any previously generated proactive message.
+  renderProactiveCard();
+
+  // First-ever visit starts the inactivity clock now.
+  // Existing users retain their previously saved activity time.
+  if (!getLastActivity()) {
+    saveLastActivity();
+  }
+
+  // Start the proactive timer.
+  scheduleProactiveCheck();
 
 });
