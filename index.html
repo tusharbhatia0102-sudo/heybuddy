@@ -34,6 +34,65 @@
       object-fit: contain;
       border-radius: 10px;
     }
+
+    /* Proactive AI message card */
+    #proactiveCard[hidden] {
+      display: none !important;
+    }
+
+    .hb-proactive-card {
+      margin: 24px 0;
+      padding: 20px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #211b36, #171426);
+      border: 1px solid rgba(180, 150, 255, 0.2);
+      position: relative;
+    }
+
+    .hb-proactive-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .hb-proactive-label {
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      color: #bda5ff;
+      font-weight: 700;
+    }
+
+    .hb-proactive-top h3 {
+      margin: 7px 0 0;
+      color: #fff;
+      font-size: 20px;
+    }
+
+    #proactiveDismiss {
+      background: transparent;
+      border: none;
+      color: #aaa;
+      font-size: 25px;
+      cursor: pointer;
+    }
+
+    #proactiveMessage {
+      color: #ddd8ed;
+      line-height: 1.6;
+      margin: 18px 0;
+      font-size: 14px;
+    }
+
+    #proactiveReply {
+      border: none;
+      border-radius: 10px;
+      padding: 11px 16px;
+      background: #a98aff;
+      color: #171126;
+      font-weight: 700;
+      cursor: pointer;
+    }
   </style>
 </head>
 
@@ -54,6 +113,29 @@
       <h1>Hey, welcome <span>back.</span></h1>
       <p>Your little world of conversations awaits.</p>
     </section>
+
+    <!-- PROACTIVE AI MESSAGE CARD -->
+    <section class="hb-proactive-card" id="proactiveCard" hidden>
+      <div class="hb-proactive-top">
+        <div>
+          <span class="hb-proactive-label">✦ A LITTLE MESSAGE FOR YOU</span>
+          <h3 id="proactiveBuddyName">Your Buddy</h3>
+        </div>
+
+        <button
+          type="button"
+          id="proactiveDismiss"
+          aria-label="Dismiss message"
+        >×</button>
+      </div>
+
+      <p id="proactiveMessage"></p>
+
+      <button type="button" id="proactiveReply">
+        Reply to your Buddy →
+      </button>
+    </section>
+    <!-- END PROACTIVE AI MESSAGE CARD -->
 
     <section class="featured" id="companions">
       <div class="section-heading">
