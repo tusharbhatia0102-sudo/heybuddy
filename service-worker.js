@@ -9,54 +9,81 @@ const APP_FILES = [
   "./manifest.json"
 ];
 
-// Install
+// INSTALL
 self.addEventListener("install", event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => {
-      return cache.addAll(APP_FILES);
+    caches.open(CACHE_NAME).then(async cache => {
+      for (const file of APP_FILES) {
+        try {
+          await cache.add(file);
+        } catch (error) {
+          console.warn("Cache skipped:", file, error);
+        }
+      }
     })
   );
 
   self.skipWaiting();
 });
 
-// Activate
+// ACTIVATE
 self.addEventListener("activate", event => {
   event.waitUntil(
-    caches.keys().then(keys => {
-      return Promise.all(
+    caches.keys().then(keys =>
+      Promise.all(
         keys
           .filter(key => key !== CACHE_NAME)
           .map(key => caches.delete(key))
-      );
-    })
+      )
+    )
   );
 
   self.clients.claim();
 });
 
-// Fetch
+// FETCH
 self.addEventListener("fetch", event => {
   const request = event.request;
+
+  if (request.method !== "GET") return;
+
   const url = new URL(request.url);
 
-  // AI API requests should always go to network
-  if (url.hostname.includes("workers.dev")) {
+  // External requests ko cache nahi karna
+  if (url.origin !== self.location.origin) return;
+
+  // HTML navigation: network first, offline fallback
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request)
+        .then(response => {
+          if (response.ok) {
+            const copy = response.clone();
+
+            caches.open(CACHE_NAME).then(cache => {
+              cache.put(request, copy);
+            });
+          }
+
+          return response;
+        })
+        .catch(async () => {
+          return (
+            await caches.match(request)
+          ) || (
+            await caches.match("./index.html")
+          );
+        })
+    );
+
     return;
   }
 
-  if (request.method !== "GET") {
-    return;
-  }
-
-  if (url.origin !== self.location.origin) {
-    return;
-  }
-
+  // Other app files: network first, cache fallback
   event.respondWith(
     fetch(request)
       .then(response => {
-        if (response && response.status === 200) {
+        if (response.ok) {
           const copy = response.clone();
 
           caches.open(CACHE_NAME).then(cache => {
@@ -66,10 +93,14 @@ self.addEventListener("fetch", event => {
 
         return response;
       })
-      .catch(() => {
-        return caches.match(request).then(cached => {
-          return cached || caches.match("./index.html");
-        });
+      .catch(async () => {
+        return await caches.match(request) ||
+          new Response("Offline - Please reconnect to the internet.", {
+            status: 503,
+            headers: {
+              "Content-Type": "text/plain"
+            }
+          });
       })
   );
 });
